@@ -46,13 +46,80 @@ class _HomePageState extends State<HomePage>{
    ]))),
    SliverToBoxAdapter(child:Container(color:gold,padding:const EdgeInsets.symmetric(vertical:18),child:const Center(child:Text('ENGINEERING  /  CURIOSITY  /  CREATIVITY  /  CONTINUOUS LEARNING  /',textAlign:TextAlign.center,style:TextStyle(color:ink,fontSize:10,letterSpacing:2,fontWeight:FontWeight.bold))))),
    SliverToBoxAdapter(child:_section(0,'ABOUT',wide,Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('A curious mind, building\none idea at a time.',style:GoogleFonts.cormorantGaramond(fontSize:wide?60:42,height:1.05)),const SizedBox(height:25),Text(bio,style:const TextStyle(color:muted,fontSize:15,height:1.9)),const SizedBox(height:25),Wrap(spacing:50,runSpacing:18,children:[_meta('EDUCATION','BSc · Computer Science & Engineering'),_meta('UNIVERSITY','Leading University')])]))),
-   SliverToBoxAdapter(child:_section(1,'SELECTED WORK',wide,projects.isEmpty?_empty('Projects will appear here when published from the admin dashboard.'):GridView.builder(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),itemCount:projects.length,gridDelegate:SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount:wide?2:1,crossAxisSpacing:20,mainAxisSpacing:20,mainAxisExtent:265),itemBuilder:(c,i){final p=projects[i];return Container(padding:const EdgeInsets.all(24),decoration:BoxDecoration(color:panel,border:Border.all(color:const Color(0xFF36352F))),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Row(children:[Text((p['category']??'PROJECT').toString().toUpperCase(),style:const TextStyle(color:gold,fontSize:9,letterSpacing:1.7)),const Spacer(),if(p['featured']==true)const Icon(Icons.star,color:gold,size:14)]),const Spacer(),Text(p['title']??'',style:GoogleFonts.cormorantGaramond(fontSize:34)),const SizedBox(height:8),Text(p['description']??'',maxLines:3,overflow:TextOverflow.ellipsis,style:const TextStyle(color:muted,fontSize:12,height:1.6)),const SizedBox(height:12),Wrap(spacing:6,children:((p['technologies'] as List?)??[]).take(4).map((t)=>_tag(t.toString())).toList()),const Spacer(),Row(children:[if(p['github_url']!=null)TextButton(onPressed:()=>open(p['github_url']),child:const Text('SOURCE ↗',style:TextStyle(color:gold,fontSize:10))),if(p['live_demo_url']!=null)TextButton(onPressed:()=>open(p['live_demo_url']),child:const Text('LIVE ↗',style:TextStyle(color:paper,fontSize:10)))])]);}))),
+   SliverToBoxAdapter(child:_projectsSection(wide)),
    SliverToBoxAdapter(child:_section(2,'CAPABILITIES',wide,skills.isEmpty?_empty('Skills will appear here when published.'):Wrap(spacing:wide?48:22,runSpacing:25,children:skills.map((s)=>SizedBox(width:wide?200:MediaQuery.sizeOf(context).width/2-35,child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text((s['category']??'SKILL').toString().toUpperCase(),style:const TextStyle(color:gold,fontSize:9,letterSpacing:1.5)),const SizedBox(height:8),Text(s['name']??'',style:GoogleFonts.cormorantGaramond(fontSize:27))]))).toList()))),
-   SliverToBoxAdapter(child:_section(3,'THE JOURNEY',wide,journey.isEmpty?_empty('Education and experience will appear here when published.'):Column(children:journey.map((e)=>Container(width:double.infinity,padding:const EdgeInsets.symmetric(vertical:20),decoration:const BoxDecoration(border:Border(bottom:BorderSide(color:Color(0xFF36352F)))),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(e['title']??'',style:GoogleFonts.cormorantGaramond(fontSize:29)),Text(e['organization']??'',style:const TextStyle(color:gold,fontSize:12)),const SizedBox(height:8),Text(e['description']??'',style:const TextStyle(color:muted,height:1.6)),const SizedBox(height:8),Text((e['start_date']??'').toString()+' — '+(e['end_date']??'Present').toString(),style:const TextStyle(color:muted,fontSize:10))])).toList()))),
+   SliverToBoxAdapter(child:_journeySection(wide)),
    SliverToBoxAdapter(child:_section(4,'GET IN TOUCH',wide,wide?Row(crossAxisAlignment:CrossAxisAlignment.start,children:[const Expanded(child:_ContactIntro()),const SizedBox(width:55),const Expanded(child:ContactForm())]):const Column(crossAxisAlignment:CrossAxisAlignment.start,children:[_ContactIntro(),SizedBox(height:28),ContactForm()]))),
    SliverToBoxAdapter(child:Padding(padding:const EdgeInsets.all(24),child:Row(children:[const Text('© 2026 TAHER ISLAM',style:TextStyle(color:muted,fontSize:9,letterSpacing:1.5)),const Spacer(),const Text('BUILT WITH CURIOSITY.',style:TextStyle(color:gold,fontSize:9,letterSpacing:1.5))])))
   ])));
  }
+
+ Widget _projectsSection(bool wide)=>_section(1,'SELECTED WORK',wide,
+  projects.isEmpty
+   ?_empty('Projects will appear here when published from the admin dashboard.')
+   :GridView.builder(
+    shrinkWrap:true,
+    physics:const NeverScrollableScrollPhysics(),
+    itemCount:projects.length,
+    gridDelegate:SliverGridDelegateWithFixedCrossAxisCount(
+     crossAxisCount:wide?2:1,
+     crossAxisSpacing:20,
+     mainAxisSpacing:20,
+     mainAxisExtent:265,
+    ),
+    itemBuilder:(context,index){
+     final project=projects[index];
+     return Container(
+      padding:const EdgeInsets.all(24),
+      decoration:BoxDecoration(color:panel,border:Border.all(color:const Color(0xFF36352F))),
+      child:Column(
+       crossAxisAlignment:CrossAxisAlignment.start,
+       children:[
+        Row(children:[
+         Text((project['category']??'PROJECT').toString().toUpperCase(),style:const TextStyle(color:gold,fontSize:9,letterSpacing:1.7)),
+         const Spacer(),
+         if(project['featured']==true)const Icon(Icons.star,color:gold,size:14),
+        ]),
+        const Spacer(),
+        Text((project['title']??'').toString(),style:GoogleFonts.cormorantGaramond(fontSize:34)),
+        const SizedBox(height:8),
+        Text((project['description']??'').toString(),maxLines:3,overflow:TextOverflow.ellipsis,style:const TextStyle(color:muted,fontSize:12,height:1.6)),
+        const SizedBox(height:12),
+        Wrap(spacing:6,children:((project['technologies'] as List?)??[]).take(4).map((tech)=>_tag(tech.toString())).toList()),
+        const Spacer(),
+        Row(children:[
+         if(project['github_url']!=null)TextButton(onPressed:()=>open(project['github_url'].toString()),child:const Text('SOURCE ↗',style:TextStyle(color:gold,fontSize:10))),
+         if(project['live_demo_url']!=null)TextButton(onPressed:()=>open(project['live_demo_url'].toString()),child:const Text('LIVE ↗',style:TextStyle(color:paper,fontSize:10))),
+        ]),
+       ],
+      ),
+     );
+    },
+   ),
+ );
+
+ Widget _journeySection(bool wide)=>_section(3,'THE JOURNEY',wide,
+  journey.isEmpty
+   ?_empty('Education and experience will appear here when published.')
+   :Column(
+    children:journey.map((entry)=>Container(
+     width:double.infinity,
+     padding:const EdgeInsets.symmetric(vertical:20),
+     decoration:const BoxDecoration(border:Border(bottom:BorderSide(color:Color(0xFF36352F)))),
+     child:Column(
+      crossAxisAlignment:CrossAxisAlignment.start,
+      children:[
+       Text((entry['title']??'').toString(),style:GoogleFonts.cormorantGaramond(fontSize:29)),
+       Text((entry['organization']??'').toString(),style:const TextStyle(color:gold,fontSize:12)),
+       const SizedBox(height:8),
+       Text((entry['description']??'').toString(),style:const TextStyle(color:muted,height:1.6)),
+       const SizedBox(height:8),
+       Text('${entry['start_date']??''} — ${entry['end_date']??'Present'}',style:const TextStyle(color:muted,fontSize:10)),
+      ],
+     ),
+    )).toList(),
+   ),
+ );
  Widget _section(int i,String title,bool wide,Widget child)=>Container(key:keys[i],padding:EdgeInsets.fromLTRB(wide?72:22,wide?82:60,wide?72:22,wide?82:60),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('0'+(i+1).toString()+' / '+title,style:const TextStyle(color:gold,fontSize:10,letterSpacing:2)),const SizedBox(height:24),child]));
  static Widget _meta(String a,String b)=>Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(a,style:const TextStyle(color:gold,fontSize:9,letterSpacing:1.5)),const SizedBox(height:7),Text(b,style:const TextStyle(color:muted,fontSize:11))]);
  static Widget _empty(String s)=>Container(width:double.infinity,padding:const EdgeInsets.all(24),decoration:BoxDecoration(border:Border.all(color:const Color(0xFF36352F))),child:Text(s,style:const TextStyle(color:muted,height:1.7)));
@@ -82,5 +149,25 @@ class _AdminPageState extends State<AdminPage>{
  Future<void> login()async{setState(()=>busy=true);try{await Supabase.instance.client.auth.signInWithPassword(email:email.text.trim(),password:password.text);await load();}catch(_){setState(()=>error='Sign in failed. Check your credentials and admin role.');}if(mounted)setState(()=>busy=false);}
  Future<void> load()async{try{final rows=await Supabase.instance.client.from('messages').select().order('created_at',ascending:false);if(mounted)setState(()=>messages=rows.map((e)=>Map<String,dynamic>.from(e)).toList());}catch(_){if(mounted)setState(()=>error='This account does not have admin permissions.');}}
  @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(backgroundColor:ink,title:const Text('PORTFOLIO / ADMIN',style:TextStyle(fontSize:11,letterSpacing:2)),actions:[if(signed)TextButton(onPressed:()async{await Supabase.instance.client.auth.signOut();setState(()=>messages=[]);},child:const Text('SIGN OUT'))]),body:Padding(padding:const EdgeInsets.all(24),child:!Supabase.instance.isInitialized?const Center(child:Text('Supabase is not configured.')):signed?_dashboard():Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:420),child:Column(mainAxisSize:MainAxisSize.min,children:[Text('Welcome back.',style:GoogleFonts.cormorantGaramond(fontSize:42)),const SizedBox(height:8),const Text('Sign in with your portfolio admin account.',style:TextStyle(color:muted)),const SizedBox(height:24),TextField(controller:email,decoration:const InputDecoration(labelText:'EMAIL')),const SizedBox(height:12),TextField(controller:password,obscureText:true,decoration:const InputDecoration(labelText:'PASSWORD')),const SizedBox(height:20),FilledButton(onPressed:busy?null:login,child:busy?const CircularProgressIndicator():const Text('SIGN IN')),if(error!=null)Padding(padding:const EdgeInsets.all(12),child:Text(error!,style:const TextStyle(color:gold)))])))));
- Widget _dashboard()=>ListView(children:[Text('INBOX',style:GoogleFonts.cormorantGaramond(fontSize:38)),Text(messages.length.toString()+' messages',style:const TextStyle(color:muted)),const SizedBox(height:18),...messages.map((m)=>Card(color:panel,child:ListTile(title:Text(m['subject']??''),subtitle:Text((m['sender_name']??'').toString()+' · '+(m['sender_email']??'').toString()+'\n'+(m['message']??'').toString(),maxLines:3,overflow:TextOverflow.ellipsis),trailing:PopupMenuButton<String>(onSelected:(v)async{await Supabase.instance.client.from('messages').update({'status':v}).eq('id',m['id']);await load();},itemBuilder:(_)=>const [PopupMenuItem(value:'read',child:Text('Mark read')),PopupMenuItem(value:'archived',child:Text('Archive'))],child:const Icon(Icons.more_vert))))]);}
+ Widget _dashboard()=>ListView(children:<Widget>[
+  Text('INBOX',style:GoogleFonts.cormorantGaramond(fontSize:38)),
+  Text('${messages.length} messages',style:const TextStyle(color:muted)),
+  const SizedBox(height:18),
+  for(final m in messages)
+   Card(color:panel,child:ListTile(
+    title:Text((m['subject']??'').toString()),
+    subtitle:Text('${m['sender_name']??''} · ${m['sender_email']??''}\n${m['message']??''}',maxLines:3,overflow:TextOverflow.ellipsis),
+    trailing:PopupMenuButton<String>(
+     onSelected:(v)async{
+      await Supabase.instance.client.from('messages').update({'status':v}).eq('id',m['id']);
+      await load();
+     },
+     itemBuilder:(_)=>const [
+      PopupMenuItem(value:'read',child:Text('Mark read')),
+      PopupMenuItem(value:'archived',child:Text('Archive')),
+     ],
+     child:const Icon(Icons.more_vert),
+    ),
+   )),
+ ]);}
 }
