@@ -17,7 +17,84 @@ class _PortfolioAdminPageState extends State<PortfolioAdminPage> {
  Future<void> signIn(String e,String p) async {setState(()=>{busy=true,error=null});try{await db.auth.signInWithPassword(email:e.trim(),password:p);await bootstrap();}on AuthException catch(x){setState(()=>error=x.message);}catch(_){setState(()=>error='Sign in failed. Check credentials.');}if(mounted)setState(()=>busy=false);}
  Future<void> signOut() async {await db.auth.signOut();if(mounted)setState(()=>{admin=false,profile=null,projects=[],skills=[],journey=[],certs=[],messages=[],error=null});}
  Future<void> photo() async {try{final f=await ImagePicker().pickImage(source:ImageSource.gallery,imageQuality:90);if(f==null)return;setState(()=>busy=true);final ext=f.name.split('.').last.toLowerCase();final e=['jpg','jpeg','png','webp'].contains(ext)?ext:'jpg';final path='profile/taher-'+DateTime.now().millisecondsSinceEpoch.toString()+'.'+e;final st=db.storage.from('portfolio-media');await st.uploadBinary(path,await f.readAsBytes(),fileOptions:FileOptions(contentType:e=='png'?'image/png':e=='webp'?'image/webp':'image/jpeg'));await db.from('profiles').update({'profile_image':st.getPublicUrl(path)}).eq('id',profile!['id']);await load();note('Photo updated.');}catch(_){note('Upload failed. Check storage permissions.');}if(mounted)setState(()=>busy=false);}
- Future<Map<String,String>?> form(String title,List<F> fields) async {final c={for(final f in fields)f.key:TextEditingController(text:f.initial)};final k=GlobalKey<FormState>();final result=await showDialog<Map<String,String>>(context:context,builder:(ctx)=>AlertDialog(backgroundColor:cream,title:Text(title,style:GoogleFonts.cormorantGaramond(fontSize:28)),content:SizedBox(width:460,child:Form(key:k,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[for(final f in fields)Padding(padding:const EdgeInsets.only(bottom:10),child:TextFormField(controller:c[f.key],maxLines:f.lines,decoration:InputDecoration(labelText:f.label,border:const OutlineInputBorder()),validator:f.required?(v)=>(v==null||v.trim().isEmpty)?'Required':null:null))]))),actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('CANCEL')),FilledButton(onPressed:(){if(k.currentState!.validate())Navigator.pop(ctx,{for(final f in fields)f.key:c[f.key]!.text});},style:FilledButton.styleFrom(backgroundColor:gold),child:const Text('SAVE'))]));for(final x in c.values){x.dispose();}return result;}
+ Future<Map<String,String>?> form(String title, List<F> fields) async {
+  final controllers = <String, TextEditingController>{
+    for (final field in fields)
+      field.key: TextEditingController(text: field.initial),
+  };
+  final formKey = GlobalKey<FormState>();
+
+  try {
+    return await showDialog<Map<String, String>>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: cream,
+        title: Text(
+          title,
+          style: GoogleFonts.cormorantGaramond(fontSize: 28),
+        ),
+        content: SizedBox(
+          width: 460,
+          child: Form(
+            key: formKey,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (final field in fields)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: TextFormField(
+                        controller: controllers[field.key],
+                        maxLines: field.lines,
+                        decoration: InputDecoration(
+                          labelText: field.label,
+                          border: const OutlineInputBorder(),
+                        ),
+                        validator: field.required
+                            ? (value) {
+                                if (value == null || value.trim().isEmpty) {
+                                  return 'Required';
+                                }
+                                return null;
+                              }
+                            : null,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('CANCEL'),
+          ),
+          FilledButton(
+            onPressed: () {
+              if (formKey.currentState!.validate()) {
+                Navigator.pop(
+                  dialogContext,
+                  {
+                    for (final field in fields)
+                      field.key: controllers[field.key]!.text,
+                  },
+                );
+              }
+            },
+            style: FilledButton.styleFrom(backgroundColor: gold),
+            child: const Text('SAVE'),
+          ),
+        ],
+      ),
+    );
+  } finally {
+    for (final controller in controllers.values) {
+      controller.dispose();
+    }
+  }
+ }
  Future<void> saveRecord(String table,Map<String,dynamic>? row,List<F> fields,{bool listTech=false}) async {final fs=fields.map((f)=>F(f.key,f.label,row?[f.key] is List?(row![f.key] as List).join(', '):(row?[f.key]??f.initial).toString(),f.lines,f.required)).toList();final v=await form(row==null?'Add '+table:'Edit '+table,fs);if(v==null)return;final data=<String,dynamic>{};for(final f in fields){final s=v[f.key]!.trim();if(listTech&&f.key=='technologies')data[f.key]=s.isEmpty?<String>[]:s.split(',').map((x)=>x.trim()).where((x)=>x.isNotEmpty).toList();else if(['start_date','end_date','issue_date'].contains(f.key))data[f.key]=s.isEmpty?null:s;else if(f.key=='display_order')data[f.key]=int.tryParse(s)??0;else data[f.key]=s;}if(row==null){await db.from(table).insert(data);}else{await db.from(table).update(data).eq('id',row['id']);}await load();note('Saved.');}
  Future<void> editProfile() async {final p=profile??{};final fs=[F('full_name','Full name',p['full_name']??'Taher Islam Jahid'),F('professional_title','Professional title',p['professional_title']??''),F('biography','Biography',p['biography']??'',4),F('email','Public email',p['email']??''),F('location','Location',p['location']??'Bangladesh'),F('linkedin_url','LinkedIn URL',p['linkedin_url']??''),F('github_url','GitHub URL',p['github_url']??'')];final v=await form('Edit profile',fs);if(v==null)return;final data={...v,'updated_at':DateTime.now().toIso8601String()};if(profile==null){await db.from('profiles').insert({...data,'is_published':true});}else{await db.from('profiles').update(data).eq('id',profile!['id']);}await load();note('Profile saved.');}
  Future<void> remove(String table,Map<String,dynamic> row) async {final yes=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(title:const Text('Delete item?'),content:const Text('This cannot be undone.'),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('Cancel')),FilledButton(onPressed:()=>Navigator.pop(c,true),child:const Text('Delete'))]));if(yes==true){await db.from(table).delete().eq('id',row['id']);await load();}}
