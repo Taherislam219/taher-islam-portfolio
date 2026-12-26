@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'admin_cms.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -36,7 +37,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
  Future<void> open(String? s)async{if(s==null)return;final u=Uri.tryParse(s);if(u!=null)await launchUrl(u,mode:LaunchMode.externalApplication);}
  @override Widget build(BuildContext context){
   final wide=MediaQuery.sizeOf(context).width>760;final name=profile?['full_name']??'Taher Islam Jahid';final title=profile?['professional_title']??'Software Developer  /  AI & Data Analytics Enthusiast';final bio=profile?['biography']??'I am a Computer Science & Engineering student exploring software engineering, intelligent systems and data. I enjoy turning ideas into useful, thoughtfully built digital experiences.';
-  return Scaffold(floatingActionButton:FloatingActionButton.small(backgroundColor:gold,foregroundColor:ink,onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const AdminPage())),child:const Icon(Icons.lock_outline)),body:SafeArea(child:loading?const Center(child:CircularProgressIndicator(color:gold)):CustomScrollView(slivers:[
+  return Scaffold(floatingActionButton:FloatingActionButton.small(backgroundColor:gold,foregroundColor:ink,onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const PortfolioAdminPage())),child:const Icon(Icons.lock_outline)),body:SafeArea(child:loading?const Center(child:CircularProgressIndicator(color:gold)):CustomScrollView(slivers:[
    SliverToBoxAdapter(child:Padding(padding:EdgeInsets.symmetric(horizontal:wide?64:20,vertical:18),child:Row(children:[Text('TJ',style:GoogleFonts.cormorantGaramond(fontSize:38,color:gold,fontWeight:FontWeight.bold)),Container(width:1,height:42,color:paper.withOpacity(.8),margin:const EdgeInsets.symmetric(horizontal:14)),Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('Taher Islam Jahid',style:GoogleFonts.cormorantGaramond(fontSize:23,color:paper,fontWeight:FontWeight.w600)),const Text('P O R T F O L I O',style:TextStyle(color:muted,fontSize:9,letterSpacing:3))]),const Spacer(),if(wide)...['About','Work','Skills','Journey','Contact'].asMap().entries.map((e)=>TextButton(onPressed:()=>jump(e.key),child:Text(e.value.toUpperCase(),style:const TextStyle(color:muted,fontSize:10,letterSpacing:1.5)))),TextButton(onPressed:()=>open('https://github.com/Taherislam219'),child:const Text('GITHUB ↗',style:TextStyle(color:paper,fontSize:10,letterSpacing:1.4)))]))),
    SliverToBoxAdapter(child:Padding(padding:EdgeInsets.fromLTRB(wide?64:20,wide?46:30,wide?64:20,wide?60:44),child:LayoutBuilder(builder:(context,constraints){
     final desktop=constraints.maxWidth>760;
