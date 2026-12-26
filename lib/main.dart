@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -161,8 +162,28 @@ class _AdminPageState extends State<AdminPage>{
  Future<void> login()async{setState(()=>busy=true);try{await Supabase.instance.client.auth.signInWithPassword(email:email.text.trim(),password:password.text);await load();}catch(_){setState(()=>error='Sign in failed. Check your credentials and admin role.');}if(mounted)setState(()=>busy=false);}
  Future<void> load()async{try{final rows=await Supabase.instance.client.from('messages').select().order('created_at',ascending:false);if(mounted)setState(()=>messages=rows.map((e)=>Map<String,dynamic>.from(e)).toList());}catch(_){if(mounted)setState(()=>error='This account does not have admin permissions.');}}
  @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(backgroundColor:ink,foregroundColor:paper,title:const Text('PORTFOLIO / ADMIN',style:TextStyle(fontSize:11,letterSpacing:2)),actions:[if(signed)TextButton(onPressed:()async{await Supabase.instance.client.auth.signOut();setState(()=>messages=[]);},child:const Text('SIGN OUT'))]),body:Padding(padding:const EdgeInsets.all(24),child:!Supabase.instance.isInitialized?const Center(child:Text('Supabase is not configured.')):signed?_dashboard():Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:420),child:Column(mainAxisSize:MainAxisSize.min,children:[Text('Welcome back.',style:GoogleFonts.cormorantGaramond(fontSize:42)),const SizedBox(height:8),const Text('Sign in with your portfolio admin account.',style:TextStyle(color:muted)),const SizedBox(height:24),TextField(controller:email,decoration:const InputDecoration(labelText:'EMAIL')),const SizedBox(height:12),TextField(controller:password,obscureText:true,decoration:const InputDecoration(labelText:'PASSWORD')),const SizedBox(height:20),FilledButton(onPressed:busy?null:login,child:busy?const CircularProgressIndicator():const Text('SIGN IN')),if(error!=null)Padding(padding:const EdgeInsets.all(12),child:Text(error!,style:const TextStyle(color:gold)))])))));
+ Future<void> _uploadPhoto() async {
+  try {
+   final picked=await ImagePicker().pickImage(source:ImageSource.gallery,imageQuality:92);
+   if(picked==null)return;
+   setState(()=>busy=true);
+   final bytes=await picked.readAsBytes();
+   final ext=picked.name.split('.').last.toLowerCase();
+   final contentType=ext=='png'?'image/png':ext=='webp'?'image/webp':'image/jpeg';
+   final path='profile/taher-profile-${DateTime.now().millisecondsSinceEpoch}.${ext.isEmpty?'jpg':ext}';
+   final storage=Supabase.instance.client.storage.from('portfolio-media');
+   await storage.uploadBinary(path,bytes,fileOptions:FileOptions(upsert:true,contentType:contentType));
+   final publicUrl=storage.getPublicUrl(path);
+   await Supabase.instance.client.from('profiles').update({'profile_image':publicUrl,'updated_at':DateTime.now().toIso8601String()}).eq('is_published',true);
+   if(mounted)setState(()=>error='Profile photo updated. Refresh the public homepage to see it.');
+  }catch(e){if(mounted)setState(()=>error='Photo upload failed. Check the portfolio-media storage permissions.');}
+  if(mounted)setState(()=>busy=false);
+ }
  Widget _dashboard()=>ListView(children:<Widget>[
   Text('Admin Dashboard',style:GoogleFonts.cormorantGaramond(fontSize:38,color:paper)),
+  const SizedBox(height:12),
+  Align(alignment:Alignment.centerLeft,child:FilledButton.icon(onPressed:busy?null:_uploadPhoto,icon:const Icon(Icons.photo_camera_outlined),label:const Text('UPDATE PROFILE PHOTO'),style:FilledButton.styleFrom(backgroundColor:gold,foregroundColor:ink))),
+  if(error!=null)Padding(padding:const EdgeInsets.symmetric(vertical:10),child:Text(error!,style:const TextStyle(color:gold))),
   Text('${messages.length} messages',style:const TextStyle(color:muted)),
   const SizedBox(height:18),
   for(final m in messages)
