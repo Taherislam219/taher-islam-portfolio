@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'pages/home_page.dart' show HomePage;
+import 'pages/admin_page.dart' show PortfolioAdminPage;
 
 const ink=Color(0xFFFFF8EE), paper=Color(0xFF171923), gold=Color(0xFFB78632);
 
@@ -31,5 +32,6 @@ class PortfolioApp extends StatelessWidget {
       useMaterial3:true,
     ),
     home:const HomePage(),
+    routes:{'/admin':(context)=>const PortfolioAdminPage()},
   );
 }
