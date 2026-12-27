@@ -131,18 +131,57 @@ class _Dot extends StatelessWidget{const _Dot();@override Widget build(BuildCont
 class _ContactIntro extends StatelessWidget{const _ContactIntro();@override Widget build(BuildContext context)=>Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('Have an idea?\nLet’s make it real.',style:GoogleFonts.cormorantGaramond(fontSize:52,height:1)),const SizedBox(height:18),const Text('For collaborations, opportunities or just a good conversation.',style:TextStyle(color:muted,height:1.8))]);}
 class ContactForm extends StatefulWidget{const ContactForm({super.key});@override State<ContactForm> createState()=>_ContactFormState();}
 class _ContactFormState extends State<ContactForm>{
- final form=GlobalKey<FormState>();final name=TextEditingController(),email=TextEditingController(),subject=TextEditingController(),message=TextEditingController();bool sending=false;String? status;
+ final form=GlobalKey<FormState>();
+ final name=TextEditingController(),email=TextEditingController(),subject=TextEditingController(),message=TextEditingController();
+ String enquiryType='Share an idea';
+ bool sending=false;
+ String? status;
  @override void dispose(){name.dispose();email.dispose();subject.dispose();message.dispose();super.dispose();}
  Future<void> send()async{
   if(!form.currentState!.validate())return;
   if(!Supabase.instance.isInitialized){setState(()=>status='Contact form is not configured yet.');return;}
   setState(()=>sending=true);
-  try{await Supabase.instance.client.from('messages').insert({'sender_name':name.text.trim(),'sender_email':email.text.trim(),'subject':subject.text.trim(),'message':message.text.trim()});if(!mounted)return;setState(()=>status='Message received. Thank you — I’ll be in touch.');form.currentState!.reset();name.clear();email.clear();subject.clear();message.clear();}
-  catch(_){if(mounted)setState(()=>status='Could not send right now. Please try again later.');}
+  try{
+   await Supabase.instance.client.from('messages').insert({
+    'sender_name':name.text.trim(),
+    'sender_email':email.text.trim(),
+    'subject':'[${enquiryType}] ${subject.text.trim()}',
+    'message':message.text.trim()
+   });
+   if(!mounted)return;
+   setState(()=>status='Message received. Thank you — I’ll be in touch.');
+   form.currentState!.reset();name.clear();email.clear();subject.clear();message.clear();setState(()=>enquiryType='Share an idea');
+  }catch(_){if(mounted)setState(()=>status='Could not send right now. Please try again later.');}
   if(mounted)setState(()=>sending=false);
  }
- @override Widget build(BuildContext context)=>Form(key:form,child:Column(children:[_field(name,'YOUR NAME'),const SizedBox(height:13),_field(email,'EMAIL ADDRESS',mail:true),const SizedBox(height:13),_field(subject,'SUBJECT'),const SizedBox(height:13),_field(message,'YOUR MESSAGE',lines:5),const SizedBox(height:17),Align(alignment:Alignment.centerLeft,child:FilledButton(onPressed:sending?null:send,style:FilledButton.styleFrom(backgroundColor:gold,foregroundColor:ink,padding:const EdgeInsets.symmetric(horizontal:24,vertical:17)),child:sending?const SizedBox(width:16,height:16,child:CircularProgressIndicator(strokeWidth:2)):const Text('SEND MESSAGE ↗',style:TextStyle(fontSize:10,letterSpacing:1.4)))),if(status!=null)Padding(padding:const EdgeInsets.only(top:12),child:Text(status!,style:const TextStyle(color:gold,fontSize:12)))]));
- Widget _field(TextEditingController c,String label,{bool mail=false,int lines=1})=>TextFormField(controller:c,maxLines:lines,keyboardType:mail?TextInputType.emailAddress:TextInputType.text,validator:(v){final x=v?.trim()??'';if(x.isEmpty)return 'Please complete this field';if(mail&&!RegExp(r'^[^\\s@]+@[^\\s@]+\\.[^\\s@]+.hasMatch(x))return 'Enter a valid email';if(lines>1&&x.length<10)return 'Please add a little more detail';return null;},style:const TextStyle(color:paper,fontSize:13),decoration:InputDecoration(labelText:label,labelStyle:const TextStyle(color:muted,fontSize:9,letterSpacing:1.5),filled:true,fillColor:panel,border:const OutlineInputBorder(borderSide:BorderSide(color:Color(0xFFE0D3BF))),enabledBorder:const OutlineInputBorder(borderSide:BorderSide(color:Color(0xFF393831))),focusedBorder:const OutlineInputBorder(borderSide:BorderSide(color:gold))));
-}
-).hasMatch(x))return 'Enter a valid email';if(lines>1&&x.length<10)return 'Please add a little more detail';return null;},style:const TextStyle(color:paper,fontSize:13),decoration:InputDecoration(labelText:label,labelStyle:const TextStyle(color:muted,fontSize:9,letterSpacing:1.5),filled:true,fillColor:panel,border:const OutlineInputBorder(borderSide:BorderSide(color:Color(0xFFE0D3BF))),enabledBorder:const OutlineInputBorder(borderSide:BorderSide(color:Color(0xFF393831))),focusedBorder:const OutlineInputBorder(borderSide:BorderSide(color:gold))));
+ @override Widget build(BuildContext context)=>Form(key:form,child:Column(children:[
+  _field(name,'YOUR NAME'),const SizedBox(height:13),
+  _field(email,'EMAIL ADDRESS',mail:true),const SizedBox(height:13),
+  DropdownButtonFormField<String>(
+   value:enquiryType,
+   decoration:const InputDecoration(labelText:'WHAT WOULD YOU LIKE TO DO?',filled:true,fillColor:panel,border:OutlineInputBorder()),
+   items:const [
+    DropdownMenuItem(value:'Share an idea',child:Text('Share an idea')),
+    DropdownMenuItem(value:'Hire me for work',child:Text('Hire me for work')),
+    DropdownMenuItem(value:'Collaboration',child:Text('Collaboration')),
+   ],
+   onChanged:(v)=>setState(()=>enquiryType=v??'Share an idea'),
+  ),
+  const SizedBox(height:13),_field(subject,'SUBJECT'),const SizedBox(height:13),
+  _field(message,'YOUR MESSAGE',lines:5),const SizedBox(height:17),
+  Align(alignment:Alignment.centerLeft,child:FilledButton(onPressed:sending?null:send,style:FilledButton.styleFrom(backgroundColor:gold,foregroundColor:ink,padding:const EdgeInsets.symmetric(horizontal:24,vertical:17)),child:sending?const SizedBox(width:16,height:16,child:CircularProgressIndicator(strokeWidth:2)):const Text('SEND ENQUIRY ↗',style:TextStyle(fontSize:10,letterSpacing:1.4)))),
+  if(status!=null)Padding(padding:const EdgeInsets.only(top:12),child:Text(status!,style:const TextStyle(color:gold,fontSize:12)))
+ ]));
+ Widget _field(TextEditingController c,String label,{bool mail=false,int lines=1})=>TextFormField(
+  controller:c,maxLines:lines,keyboardType:mail?TextInputType.emailAddress:TextInputType.text,
+  validator:(v){
+   final x=v?.trim()??'';
+   if(x.isEmpty)return 'Please complete this field';
+   if(mail&&!RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(x))return 'Enter a valid email address';
+   if(lines>1&&x.length<10)return 'Please add a little more detail';
+   return null;
+  },
+  style:const TextStyle(color:paper,fontSize:13),
+  decoration:InputDecoration(labelText:label,labelStyle:const TextStyle(color:muted,fontSize:9,letterSpacing:1.5),filled:true,fillColor:panel,border:const OutlineInputBorder(borderSide:BorderSide(color:Color(0xFFE0D3BF))),enabledBorder:const OutlineInputBorder(borderSide:BorderSide(color:Color(0xFF393831))),focusedBorder:const OutlineInputBorder(borderSide:BorderSide(color:gold)))
+ );
 }
