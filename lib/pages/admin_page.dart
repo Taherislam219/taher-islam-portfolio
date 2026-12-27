@@ -16,7 +16,114 @@ class _PortfolioAdminPageState extends State<PortfolioAdminPage> {
  void note(String s)=>ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(s),backgroundColor:paper));
  Future<void> signIn(String e,String p) async {setState(()=>{busy=true,error=null});try{await db.auth.signInWithPassword(email:e.trim(),password:p);await bootstrap();}on AuthException catch(x){setState(()=>error=x.message);}catch(_){setState(()=>error='Sign in failed. Check credentials.');}if(mounted)setState(()=>busy=false);}
  Future<void> signOut() async {await db.auth.signOut();if(mounted)setState(()=>{admin=false,profile=null,projects=[],skills=[],journey=[],certs=[],messages=[],error=null});}
- Future<void> photo() async {try{final f=await ImagePicker().pickImage(source:ImageSource.gallery,imageQuality:90);if(f==null)return;setState(()=>busy=true);final ext=f.name.split('.').last.toLowerCase();final e=['jpg','jpeg','png','webp'].contains(ext)?ext:'jpg';final path='profile/taher-'+DateTime.now().millisecondsSinceEpoch.toString()+'.'+e;final st=db.storage.from('portfolio-media');await st.uploadBinary(path,await f.readAsBytes(),fileOptions:FileOptions(contentType:e=='png'?'image/png':e=='webp'?'image/webp':'image/jpeg'));await db.from('profiles').update({'profile_image':st.getPublicUrl(path)}).eq('id',profile!['id']);await load();note('Photo updated.');}catch(_){note('Upload failed. Check storage permissions.');}if(mounted)setState(()=>busy=false);}
+ Future<void> photo() async {
+  if (profile == null) {
+    note('Create and save your profile before adding a photo.');
+    return;
+  }
+  try {
+    final selected = await ImagePicker().pickImage(
+      source: ImageSource.gallery,
+      imageQuality: 90,
+    );
+    if (selected == null) return;
+
+    final bytes = await selected.readAsBytes();
+    if (!mounted) return;
+
+    final approved = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: cream,
+        title: Text(
+          'Review profile photo',
+          style: GoogleFonts.cormorantGaramond(fontSize: 28, color: paper),
+        ),
+        content: SizedBox(
+          width: 420,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                height: 300,
+                width: double.infinity,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF5E9D5),
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: const Color(0xFFE8D6B8)),
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(18),
+                  child: Image.memory(bytes, fit: BoxFit.contain),
+                ),
+              ),
+              const SizedBox(height: 12),
+              const Text(
+                'Your current live photo will remain unchanged unless you approve this image.',
+                style: TextStyle(color: muted, height: 1.5),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('CANCEL'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            style: FilledButton.styleFrom(backgroundColor: gold),
+            child: const Text('APPROVE & PUBLISH'),
+          ),
+        ],
+      ),
+    );
+
+    if (approved != true || !mounted) return;
+
+    setState(() => busy = true);
+    final extension = selected.name.split('.').last.toLowerCase();
+    final ext = ['jpg', 'jpeg', 'png', 'webp'].contains(extension)
+        ? extension
+        : 'jpg';
+    final storagePath =
+        'profile/taher-${DateTime.now().millisecondsSinceEpoch}.$ext';
+    final storage = db.storage.from('portfolio-media');
+    var uploaded = false;
+
+    try {
+      await storage.uploadBinary(
+        storagePath,
+        bytes,
+        fileOptions: FileOptions(
+          contentType: ext == 'png'
+              ? 'image/png'
+              : ext == 'webp'
+                  ? 'image/webp'
+                  : 'image/jpeg',
+        ),
+      );
+      uploaded = true;
+      await db
+          .from('profiles')
+          .update({'profile_image': storage.getPublicUrl(storagePath)})
+          .eq('id', profile!['id']);
+      await load();
+      note('Approved photo published successfully.');
+    } catch (_) {
+      if (uploaded) {
+        try {
+          await storage.remove([storagePath]);
+        } catch (_) {}
+      }
+      rethrow;
+    }
+  } catch (_) {
+    if (mounted) note('Photo update failed. Your previous live photo was kept.');
+  } finally {
+    if (mounted) setState(() => busy = false);
+  }
+ }
  Future<Map<String,String>?> form(String title, List<F> fields) async {
   final controllers = <String, TextEditingController>{
     for (final field in fields)
