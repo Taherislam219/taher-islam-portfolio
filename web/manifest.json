@@ -1,0 +1,17 @@
+{
+  "name": "Taher Islam Jahid — Portfolio",
+  "short_name": "TJ Portfolio",
+  "description": "Taher Islam Jahid's personal portfolio.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FFF8EE",
+  "theme_color": "#FFF8EE",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
