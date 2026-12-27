@@ -1,4 +1,6 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -29,7 +31,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
    SliverToBoxAdapter(child:Padding(padding:EdgeInsets.symmetric(horizontal:wide?64:20,vertical:18),child:Row(children:[Text('TJ',style:GoogleFonts.cormorantGaramond(fontSize:38,color:gold,fontWeight:FontWeight.bold)),Container(width:1,height:42,color:paper.withOpacity(.8),margin:const EdgeInsets.symmetric(horizontal:14)),Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('Taher Islam Jahid',style:GoogleFonts.cormorantGaramond(fontSize:23,color:paper,fontWeight:FontWeight.w600)),const Text('P O R T F O L I O',style:TextStyle(color:muted,fontSize:9,letterSpacing:3))]),const Spacer(),if(wide)...['About','Work','Skills','Journey','Contact'].asMap().entries.map((e)=>TextButton(onPressed:()=>jump(e.key),child:Text(e.value.toUpperCase(),style:const TextStyle(color:muted,fontSize:10,letterSpacing:1.5)))),TextButton(onPressed:()=>open('https://github.com/Taherislam219'),child:const Text('GITHUB ↗',style:TextStyle(color:paper,fontSize:10,letterSpacing:1.4)))]))),
    SliverToBoxAdapter(child:Padding(padding:EdgeInsets.fromLTRB(wide?64:20,wide?46:30,wide?64:20,wide?60:44),child:LayoutBuilder(builder:(context,constraints){
     final desktop=constraints.maxWidth>760;
-    final photo=AnimatedBuilder(animation:_floatController,builder:(context,child)=>Transform.translate(offset:Offset(0,-7*_floatController.value),child:child),child:SizedBox(height:desktop?650:460,width:desktop?constraints.maxWidth*.43:double.infinity,child:profile?['profile_image']!=null?Image.network(profile!['profile_image'].toString(),fit:BoxFit.contain,alignment:Alignment.bottomCenter,errorBuilder:(_,__,___)=>_portraitFallback()):_portraitFallback()));
+    final photo=AnimatedBuilder(animation:_floatController,builder:(context,child)=>Transform.translate(offset:Offset(0,-5*_floatController.value),child:child),child:Container(width:desktop?constraints.maxWidth*.40:math.min(constraints.maxWidth,350),decoration:BoxDecoration(color:const Color(0xFFF5EBDD),border:Border.all(color:line,width:1),boxShadow:[BoxShadow(color:paper.withOpacity(.07),blurRadius:24,offset:const Offset(0,12))]),padding:const EdgeInsets.all(10),child:AspectRatio(aspectRatio:1023/1537,child:ClipRect(child:profile?['profile_image']!=null?Image.network(profile!['profile_image'].toString(),fit:BoxFit.contain,alignment:Alignment.center,errorBuilder:(_,__,___)=>_portraitFallback()):_portraitFallback()))));
     final intro=Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisAlignment:MainAxisAlignment.center,children:[
      const Text('W E L C O M E   T O   M Y   P O R T F O L I O',style:TextStyle(color:Color(0xFF5E4526),fontSize:10,letterSpacing:2.1,fontWeight:FontWeight.w600)),
      Container(width:92,height:2,color:gold,margin:const EdgeInsets.only(top:13,bottom:20)),
@@ -39,17 +41,19 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
      const SizedBox(height:20),
      ConstrainedBox(constraints:const BoxConstraints(maxWidth:470),child:Text('Building thoughtful digital experiences with modern technologies. Exploring software engineering, AI and data.',style:const TextStyle(color:muted,fontSize:14,height:1.85))),
      const SizedBox(height:28),
-     Wrap(spacing:12,runSpacing:12,children:[FilledButton(onPressed:()=>jump(1),style:FilledButton.styleFrom(backgroundColor:const Color(0xFF171923),foregroundColor:Colors.white,padding:const EdgeInsets.symmetric(horizontal:25,vertical:19)),child:const Text('EXPLORE MY WORK  ›',style:TextStyle(fontSize:10,letterSpacing:1.2))),OutlinedButton(onPressed:()=>jump(4),style:OutlinedButton.styleFrom(foregroundColor:paper,side:BorderSide(color:gold),padding:const EdgeInsets.symmetric(horizontal:22,vertical:19)),child:const Text('CONTACT ME',style:TextStyle(fontSize:10,letterSpacing:1.2)))]),
-     const SizedBox(height:17),
-     Wrap(spacing:8,runSpacing:8,children:[
-      _socialButton(Icons.code,'GitHub','https://github.com/Taherislam219'),
-      _socialButton(Icons.ondemand_video,'YouTube',''),
-      _socialButton(Icons.work_outline,'LinkedIn',''),
+     Row(children:[
+      _socialButton(FontAwesomeIcons.github,'GitHub','https://github.com/Taherislam219'),
+      const SizedBox(width:12),
+      _socialButton(FontAwesomeIcons.youtube,'YouTube',''),
+      const SizedBox(width:12),
+      _socialButton(FontAwesomeIcons.linkedinIn,'LinkedIn',''),
      ]),
+     const SizedBox(height:22),
+     Wrap(spacing:12,runSpacing:12,children:[FilledButton(onPressed:()=>jump(1),style:FilledButton.styleFrom(backgroundColor:const Color(0xFF171923),foregroundColor:Colors.white,padding:const EdgeInsets.symmetric(horizontal:25,vertical:19)),child:const Text('EXPLORE MY WORK  ›',style:TextStyle(fontSize:10,letterSpacing:1.2))),OutlinedButton(onPressed:()=>jump(4),style:OutlinedButton.styleFrom(foregroundColor:paper,side:BorderSide(color:gold),padding:const EdgeInsets.symmetric(horizontal:22,vertical:19)),child:const Text('CONTACT ME',style:TextStyle(fontSize:10,letterSpacing:1.2)))]),
      const SizedBox(height:24),
      Wrap(spacing:20,runSpacing:12,children:[_meta('BASED IN','Bangladesh'),_meta('FOCUS','Software · AI · Data')])
     ]);
-    return desktop?Row(crossAxisAlignment:CrossAxisAlignment.start,children:[Transform.translate(offset:const Offset(0,-22),child:photo),const SizedBox(width:52),Expanded(flex:6,child:intro)]):Column(children:[photo,const SizedBox(height:38),intro]);
+    return desktop?Row(crossAxisAlignment:CrossAxisAlignment.center,children:[Expanded(flex:5,child:Center(child:photo)),const SizedBox(width:56),Expanded(flex:6,child:intro)]):Column(children:[photo,const SizedBox(height:38),intro]);
    }))),
    SliverToBoxAdapter(child:Container(color:const Color(0xFFF0E2CC),padding:const EdgeInsets.symmetric(vertical:18),child:const Center(child:Text('MODERN DESIGN   /   SUPABASE POWERED   /   SECURE & RELIABLE   /   FULLY RESPONSIVE',textAlign:TextAlign.center,style:TextStyle(color:Color(0xFF76531C),fontSize:9,letterSpacing:1.4,fontWeight:FontWeight.bold))))),
    SliverToBoxAdapter(child:_section(0,'ABOUT',wide,Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('A curious mind, building\none idea at a time.',style:GoogleFonts.cormorantGaramond(fontSize:wide?60:42,height:1.05)),const SizedBox(height:25),Text(bio,style:const TextStyle(color:muted,fontSize:15,height:1.9)),const SizedBox(height:25),Wrap(spacing:50,runSpacing:18,children:[_meta('EDUCATION','BSc · Computer Science & Engineering'),_meta('UNIVERSITY','Leading University')])]))),
@@ -129,7 +133,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
    ),
  );
  Widget _section(int i,String title,bool wide,Widget child)=>Container(key:keys[i],padding:EdgeInsets.fromLTRB(wide?72:22,wide?82:60,wide?72:22,wide?82:60),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('0'+(i+1).toString()+' / '+title,style:const TextStyle(color:gold,fontSize:10,letterSpacing:2)),const SizedBox(height:24),child]));
- Widget _socialButton(IconData icon,String label,String url)=>TextButton.icon(onPressed:url.isEmpty?null:()=>open(url),icon:Icon(icon,size:16),label:Text(label,style:const TextStyle(fontSize:10,letterSpacing:1.1)),style:TextButton.styleFrom(foregroundColor:paper,disabledForegroundColor:muted.withOpacity(.55),padding:const EdgeInsets.symmetric(horizontal:10,vertical:8)));
+ Widget _socialButton(IconData icon,String label,String url)=>Tooltip(message:label,child:InkWell(onTap:url.isEmpty?null:()=>open(url),borderRadius:BorderRadius.circular(30),child:Container(width:42,height:42,decoration:BoxDecoration(shape:BoxShape.circle,border:Border.all(color:line),color:panel),alignment:Alignment.center,child:FaIcon(icon,size:17,color:url.isEmpty?muted.withOpacity(.45):paper))));
  static Widget _meta(String a,String b)=>Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(a,style:const TextStyle(color:gold,fontSize:9,letterSpacing:1.5)),const SizedBox(height:7),Text(b,style:const TextStyle(color:muted,fontSize:11))]);
  static Widget _empty(String s)=>Container(width:double.infinity,padding:const EdgeInsets.all(24),decoration:BoxDecoration(border:Border.all(color:const Color(0xFF36352F))),child:Text(s,style:const TextStyle(color:muted,height:1.7)));
  static Widget _tag(String s)=>Container(padding:const EdgeInsets.symmetric(horizontal:8,vertical:5),decoration:BoxDecoration(border:Border.all(color:const Color(0xFFE0D3BF))),child:Text(s,style:const TextStyle(color:muted,fontSize:9)));
