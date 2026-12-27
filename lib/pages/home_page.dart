@@ -31,7 +31,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
    SliverToBoxAdapter(child:Padding(padding:EdgeInsets.symmetric(horizontal:wide?64:20,vertical:18),child:Row(children:[Text('TJ',style:GoogleFonts.cormorantGaramond(fontSize:38,color:gold,fontWeight:FontWeight.bold)),Container(width:1,height:42,color:paper.withOpacity(.8),margin:const EdgeInsets.symmetric(horizontal:14)),Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('Taher Islam Jahid',style:GoogleFonts.cormorantGaramond(fontSize:23,color:paper,fontWeight:FontWeight.w600)),const Text('P O R T F O L I O',style:TextStyle(color:muted,fontSize:9,letterSpacing:3))]),const Spacer(),if(wide)...['About','Work','Skills','Journey','Contact'].asMap().entries.map((e)=>TextButton(onPressed:()=>jump(e.key),child:Text(e.value.toUpperCase(),style:const TextStyle(color:muted,fontSize:10,letterSpacing:1.5)))),TextButton(onPressed:()=>open('https://github.com/Taherislam219'),child:const Text('GITHUB ↗',style:TextStyle(color:paper,fontSize:10,letterSpacing:1.4)))]))),
    SliverToBoxAdapter(child:Padding(padding:EdgeInsets.fromLTRB(wide?64:20,wide?46:30,wide?64:20,wide?60:44),child:LayoutBuilder(builder:(context,constraints){
     final desktop=constraints.maxWidth>760;
-    final photo=AnimatedBuilder(animation:_floatController,builder:(context,child)=>Transform.translate(offset:Offset(0,-7*_floatController.value),child:child),child:Container(height:desktop?590:390,width:desktop?constraints.maxWidth*.43:math.min(constraints.maxWidth,350),alignment:Alignment.bottomCenter,decoration:BoxDecoration(color:const Color(0xFFF5E9D5),borderRadius:BorderRadius.circular(220),border:Border.all(color:const Color(0xFFE8D6B8),width:1.2),boxShadow:[BoxShadow(color:gold.withOpacity(.12),blurRadius:35,spreadRadius:2)]),child:ClipRRect(borderRadius:BorderRadius.circular(220),child:profile?['profile_image']!=null?Image.network(profile!['profile_image'].toString(),fit:BoxFit.contain,alignment:Alignment.bottomCenter,errorBuilder:(_,__,___)=>_portraitFallback()):_portraitFallback())));
+    final photo=AnimatedBuilder(animation:_floatController,builder:(context,child)=>Transform.translate(offset:Offset(0,-18*_floatController.value),child:child),child:SizedBox(height:desktop?650:440,width:desktop?constraints.maxWidth*.43:math.min(constraints.maxWidth,350),child:profile?['profile_image']!=null?Image.network(profile!['profile_image'].toString(),fit:BoxFit.contain,alignment:Alignment.bottomCenter,errorBuilder:(_,__,___)=>_portraitFallback()):_portraitFallback()));
     final intro=Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisAlignment:MainAxisAlignment.center,children:[
      const Text('W E L C O M E   T O   M Y   P O R T F O L I O',style:TextStyle(color:Color(0xFF5E4526),fontSize:10,letterSpacing:2.1,fontWeight:FontWeight.w600)),
      Container(width:92,height:2,color:gold,margin:const EdgeInsets.only(top:13,bottom:20)),
@@ -77,31 +77,41 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
      crossAxisCount:wide?2:1,
      crossAxisSpacing:20,
      mainAxisSpacing:20,
-     mainAxisExtent:265,
+     mainAxisExtent:320,
     ),
     itemBuilder:(context,index){
      final project=projects[index];
      return Container(
-      padding:const EdgeInsets.all(24),
+      constraints:const BoxConstraints(minWidth:0),
+      padding:const EdgeInsets.all(20),
       decoration:BoxDecoration(color:panel,border:Border.all(color:const Color(0xFFE8DDCB))),
       child:Column(
        crossAxisAlignment:CrossAxisAlignment.start,
        children:[
         Row(children:[
-         Text((project['category']??'PROJECT').toString().toUpperCase(),style:const TextStyle(color:gold,fontSize:9,letterSpacing:1.7)),
-         const Spacer(),
+         Expanded(child:Text((project['category']??'PROJECT').toString().toUpperCase(),maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(color:gold,fontSize:9,letterSpacing:1.7))),
          if(project['featured']==true)const Icon(Icons.star,color:gold,size:14),
         ]),
-        const Spacer(),
-        Text((project['title']??'').toString(),style:GoogleFonts.cormorantGaramond(fontSize:34)),
-        const SizedBox(height:8),
-        Text((project['description']??'').toString(),maxLines:3,overflow:TextOverflow.ellipsis,style:const TextStyle(color:muted,fontSize:12,height:1.6)),
         const SizedBox(height:12),
-        Wrap(spacing:6,children:((project['technologies'] as List?)??[]).take(4).map((tech)=>_tag(tech.toString())).toList()),
-        const Spacer(),
-        Row(children:[
-         if(project['github_url']!=null)TextButton(onPressed:()=>open(project['github_url'].toString()),child:const Text('SOURCE ↗',style:TextStyle(color:gold,fontSize:10))),
-         if(project['live_demo_url']!=null)TextButton(onPressed:()=>open(project['live_demo_url'].toString()),child:const Text('LIVE ↗',style:TextStyle(color:paper,fontSize:10))),
+        Text((project['title']??'').toString(),maxLines:2,overflow:TextOverflow.ellipsis,style:GoogleFonts.cormorantGaramond(fontSize:wide?32:29,height:1.05)),
+        const SizedBox(height:10),
+        Expanded(
+         child:SingleChildScrollView(
+          primary:false,
+          child:Column(
+           crossAxisAlignment:CrossAxisAlignment.start,
+           children:[
+            Text((project['description']??'').toString(),softWrap:true,style:const TextStyle(color:muted,fontSize:12,height:1.6)),
+            const SizedBox(height:12),
+            Wrap(spacing:6,runSpacing:6,children:((project['technologies'] as List?)??[]).map((tech)=>_tag(tech.toString())).toList()),
+           ],
+          ),
+         ),
+        ),
+        const SizedBox(height:8),
+        Wrap(spacing:4,runSpacing:2,children:[
+         if(project['github_url']!=null)TextButton(onPressed:()=>open(project['github_url'].toString()),style:TextButton.styleFrom(minimumSize:const Size(0,36),padding:const EdgeInsets.symmetric(horizontal:8)),child:const Text('SOURCE ↗',style:TextStyle(color:gold,fontSize:10))),
+         if(project['live_demo_url']!=null)TextButton(onPressed:()=>open(project['live_demo_url'].toString()),style:TextButton.styleFrom(minimumSize:const Size(0,36),padding:const EdgeInsets.symmetric(horizontal:8)),child:const Text('LIVE ↗',style:TextStyle(color:paper,fontSize:10))),
         ]),
        ],
       ),
