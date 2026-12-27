@@ -44,9 +44,9 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
      Row(children:[
       _socialButton(FontAwesomeIcons.github,'GitHub','https://github.com/Taherislam219'),
       const SizedBox(width:12),
-      _socialButton(FontAwesomeIcons.youtube,'YouTube',''),
+      _socialButton(FontAwesomeIcons.youtube,'YouTube','https://www.youtube.com/@taherislam3934'),
       const SizedBox(width:12),
-      _socialButton(FontAwesomeIcons.linkedinIn,'LinkedIn',''),
+      _socialButton(FontAwesomeIcons.linkedinIn,'LinkedIn','https://www.linkedin.com/in/taher-islam-a3aa98449/'),
      ]),
      const SizedBox(height:22),
      Wrap(spacing:12,runSpacing:12,children:[FilledButton(onPressed:()=>jump(1),style:FilledButton.styleFrom(backgroundColor:const Color(0xFF171923),foregroundColor:Colors.white,padding:const EdgeInsets.symmetric(horizontal:25,vertical:19)),child:const Text('EXPLORE MY WORK  ›',style:TextStyle(fontSize:10,letterSpacing:1.2))),OutlinedButton(onPressed:()=>jump(4),style:OutlinedButton.styleFrom(foregroundColor:paper,side:BorderSide(color:gold),padding:const EdgeInsets.symmetric(horizontal:22,vertical:19)),child:const Text('CONTACT ME',style:TextStyle(fontSize:10,letterSpacing:1.2)))]),
