@@ -56,8 +56,10 @@ Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return response({ error: "method_not_allowed" }, 405, origin);
   if (origin && !allowedOrigins.has(origin)) return response({ error: "origin_not_allowed" }, 403, null);
 
-  const contentLength = Number(req.headers.get("content-length") ?? "0");
-  if (contentLength > 12_000) return response({ error: "payload_too_large" }, 413, origin);
+  const rawBody = await req.text();
+  if (new TextEncoder().encode(rawBody).byteLength > 12_000) {
+    return response({ error: "payload_too_large" }, 413, origin);
+  }
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
@@ -67,8 +69,11 @@ Deno.serve(async (req: Request) => {
 
   let payload: Record<string, unknown>;
   try {
-    payload = await req.json();
+    payload = JSON.parse(rawBody) as Record<string, unknown>;
   } catch {
+    return response({ error: "invalid_json" }, 400, origin);
+  }
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
     return response({ error: "invalid_json" }, 400, origin);
   }
 
