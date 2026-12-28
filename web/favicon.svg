@@ -1,4 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="12" fill="#FFF8EE"/>
-  <text x="32" y="43" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="38" font-weight="700" letter-spacing="-3.5" fill="#B78632">TJ</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 112 100">
+  <rect width="112" height="100" fill="#FFF8EE"/>
+  <g fill="#B78632" font-family="'Cormorant Garamond', Georgia, 'Times New Roman', serif" font-size="72" font-weight="600">
+    <text x="24" y="68">T</text>
+    <text x="68" y="68">J</text>
+  </g>
 </svg>
