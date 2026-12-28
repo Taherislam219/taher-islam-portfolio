@@ -10,18 +10,15 @@
 ## Database access
 
 - Keep Row Level Security enabled on every exposed table.
-- Public visitors may submit contact messages, but must not be able to read, update, or delete messages.
+- Public visitors submit contact messages through the `contact-submit` Edge Function. Direct anonymous INSERT access to the messages table should remain disabled after the frontend migration is deployed.
 - Admin operations must be authorized by database policies, not only by hiding routes or controls in the Flutter UI.
-- Never grant public users the ability to assign themselves an administrator role.
+- Never allow public users to assign themselves an administrator role.
 
 ## Contact form
 
-The contact form currently needs additional abuse protection before it should be considered hardened:
-- Add server-side rate limiting at a trusted backend boundary.
-- Add a CAPTCHA such as Cloudflare Turnstile and verify its token server-side.
-- Keep database validation and RLS enabled even after adding those controls.
+The hardened submission path validates data on the server and applies an atomic limit of five submissions per source IP hash per hour. IP addresses are HMAC-hashed with the server-side Supabase service-role key before being stored in the private rate-limit table; raw IP addresses are not stored.
 
-Do not rely on client-side validation, a hidden form field, or a publishable API key as spam protection.
+A CAPTCHA such as Cloudflare Turnstile is still recommended as an additional layer. Its token must be verified server-side; never trust a client-only CAPTCHA result.
 
 ## Authentication
 
