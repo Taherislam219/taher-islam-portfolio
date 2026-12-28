@@ -28,7 +28,7 @@ For the currently connected production Supabase project, the preparatory rate-li
 
 **Important deployment order:** do not run `supabase db push` while the old production frontend is still live. That command can apply the final migration that removes direct INSERT access to `public.messages`, which would break the old contact form.
 
-After the updated frontend is deployed and the Edge Function has been verified, apply the final migration `20261229000300_disable_direct_contact_inserts.sql`. For a fresh environment, review and apply migrations in the documented order rather than blindly applying all pending migrations before deploying the frontend.
+After the updated frontend is deployed and the Edge Function has been verified, apply the final migration `20261228202500_disable_direct_contact_inserts.sql`. For a fresh environment, review and apply migrations in the documented order rather than blindly applying all pending migrations before deploying the frontend.
 
 The function uses Supabase's server-side `SUPABASE_SERVICE_ROLE_KEY` environment variable. Never copy that key into Flutter, Vercel's public build arguments, or GitHub.
 
