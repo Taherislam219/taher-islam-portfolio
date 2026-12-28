@@ -33,8 +33,10 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     final desktop=constraints.maxWidth>760;
     final photo=AnimatedBuilder(animation:_floatController,builder:(context,child)=>Transform.translate(offset:Offset(0,-18*_floatController.value),child:child),child:SizedBox(height:desktop?650:440,width:desktop?constraints.maxWidth*.43:math.min(constraints.maxWidth,350),child:profile?['profile_image']!=null?Image.network(profile!['profile_image'].toString(),fit:BoxFit.contain,alignment:Alignment.bottomCenter,errorBuilder:(_,__,___)=>_portraitFallback()):_portraitFallback()));
     final intro=Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisAlignment:MainAxisAlignment.center,children:[
-     const Text('W E L C O M E   T O   M Y   P O R T F O L I O',style:TextStyle(color:Color(0xFF5E4526),fontSize:10,letterSpacing:2.1,fontWeight:FontWeight.w600)),
-     Container(width:92,height:2,color:gold,margin:const EdgeInsets.only(top:13,bottom:20)),
+     IntrinsicWidth(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      const Text('W E L C O M E   T O   M Y   P O R T F O L I O',style:TextStyle(color:Color(0xFF5E4526),fontSize:10,letterSpacing:2.1,fontWeight:FontWeight.w600)),
+      Container(width:double.infinity,height:2,color:gold,margin:const EdgeInsets.only(top:13,bottom:20)),
+     ])),
      Text(name,style:GoogleFonts.cormorantGaramond(fontSize:desktop?68:48,height:.98,fontWeight:FontWeight.w600,color:paper,letterSpacing:-1.7)),
      const SizedBox(height:22),
      Text(title,style:GoogleFonts.cormorantGaramond(fontSize:desktop?27:23,height:1.15,fontWeight:FontWeight.w600,color:const Color(0xFF8C641F))),
