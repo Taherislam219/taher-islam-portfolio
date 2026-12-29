@@ -442,13 +442,14 @@ class _AdminPageState extends State<AdminPage> {
               title: Text(skill['name']?.toString() ?? '', style: const TextStyle(color: _ink, fontWeight: FontWeight.w600)),
               subtitle: Text(skill['category']?.toString() ?? 'General'),
               leading: const Icon(Icons.auto_awesome_outlined, color: _gold),
-              trailing: Wrap(mainAxisSize: MainAxisSize.min, crossAxisAlignment: WrapCrossAlignment.center, children: [
+              trailing: Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
                 const Text('PUBLISHED', style: TextStyle(fontSize: 8, color: _muted, letterSpacing: .5)),
                 Switch(value: skill['published'] == true, activeColor: _gold, onChanged: (v) => _toggleSkill(skill, v)),
                 IconButton(tooltip: 'Edit skill', onPressed: () => _editSkill(skill), icon: const Icon(Icons.edit_outlined, color: _gold)),
                 IconButton(tooltip: 'Delete skill', onPressed: () => _deleteSkill(skill), icon: const Icon(Icons.delete_outline, color: Colors.redAccent)),
               ]),
             )).toList(),
+    ),
     );
   }
 
