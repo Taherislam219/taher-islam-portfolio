@@ -92,14 +92,25 @@ Deno.serve(async (req: Request) => {
     return response({ error: "invalid_contact_submission" }, 400, origin);
   }
 
+  // Require a Supabase Auth session created by successful email OTP verification.
+  const authorization = req.headers.get("authorization") ?? "";
+  const accessToken = authorization.match(/^Bearer\\s+(.+)$/i)?.[1];
+  if (!accessToken) return response({ error: "email_verification_required" }, 401, origin);
+
+  const supabase = createClient(supabaseUrl, serviceRoleKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const { data: authData, error: authError } = await supabase.auth.getUser(accessToken);
+  const verifiedUser = authData?.user;
+  const verifiedEmail = verifiedUser?.email?.trim().toLowerCase() ?? "";
+  if (authError || !verifiedUser || !verifiedUser.email_confirmed_at || verifiedEmail !== senderEmail.toLowerCase()) {
+    return response({ error: "verified_email_required" }, 401, origin);
+  }
+
   const ip = req.headers.get("cf-connecting-ip") ??
     req.headers.get("x-forwarded-for")?.split(",")[0].trim() ??
     "unknown";
   const ipHash = await hmacIp(ip, serviceRoleKey);
-  const supabase = createClient(supabaseUrl, serviceRoleKey, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
-
   const { error } = await supabase.rpc("submit_contact_message", {
     p_ip_hash: ipHash,
     p_sender_name: senderName,
