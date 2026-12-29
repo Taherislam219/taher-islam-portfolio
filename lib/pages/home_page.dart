@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
@@ -152,133 +153,370 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
 }
 class _Dot extends StatelessWidget{const _Dot();@override Widget build(BuildContext context)=>Container(width:7,height:7,decoration:const BoxDecoration(color:gold,shape:BoxShape.circle));}
 class _ContactIntro extends StatelessWidget{const _ContactIntro();@override Widget build(BuildContext context)=>Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('Have an idea?\nLet’s make it real.',style:GoogleFonts.cormorantGaramond(fontSize:52,height:1)),const SizedBox(height:18),const Text('For collaborations, opportunities or just a good conversation.',style:TextStyle(color:muted,height:1.8))]);}
-class ContactForm extends StatefulWidget{const ContactForm({super.key});@override State<ContactForm> createState()=>_ContactFormState();}
-class _ContactFormState extends State<ContactForm>{
- final form=GlobalKey<FormState>();
- final name=TextEditingController(),email=TextEditingController(),subject=TextEditingController(),message=TextEditingController(),otp=TextEditingController();
- String enquiryType='Share an idea';
- bool sendingCode=false,verifying=false,sendingMessage=false,codeSent=false,emailVerified=false;
- String? status;
- @override void dispose(){name.dispose();email.dispose();subject.dispose();message.dispose();otp.dispose();super.dispose();}
+class ContactForm extends StatefulWidget {
+  const ContactForm({super.key});
 
- Future<void> sendCode()async{
-  if(!form.currentState!.validate())return;
-  if(!Supabase.instance.isInitialized){setState(()=>status='Contact form is not configured yet.');return;}
-  setState(()=>sendingCode=true);
-  try{
-   await Supabase.instance.client.auth.signInWithOtp(email:email.text.trim());
-   if(!mounted)return;
-   setState(() { codeSent=true; status='A six-digit verification code has been sent. Check your inbox and spam folder.'; });
-  }on AuthException catch(e){
-   if(mounted)setState(()=>status=e.message);
-  }catch(_){
-   if(mounted)setState(()=>status='Could not send a code right now. Please wait a moment and try again.');
-  }finally{if(mounted)setState(()=>sendingCode=false);}
- }
+  @override
+  State<ContactForm> createState() => _ContactFormState();
+}
 
- Future<void> verifyEmail()async{
-  final code=otp.text.trim();
-  if(!RegExp(r'^\d{6}$').hasMatch(code)){
-   setState(()=>status='Enter the six-digit code from your email.');
-   return;
+class _ContactFormState extends State<ContactForm> {
+  final form = GlobalKey<FormState>();
+  final name = TextEditingController();
+  final email = TextEditingController();
+  final subject = TextEditingController();
+  final message = TextEditingController();
+
+  String enquiryType = 'Share an idea';
+  bool sendingLink = false;
+  bool linkSent = false;
+  bool emailVerified = false;
+  bool sendingMessage = false;
+  String? status;
+  StreamSubscription<AuthState>? authSubscription;
+
+  @override
+  void initState() {
+    super.initState();
+    if (!Supabase.instance.isInitialized) return;
+
+    final auth = Supabase.instance.client.auth;
+    final currentUser = auth.currentUser;
+    if (currentUser?.emailConfirmedAt != null) {
+      email.text = currentUser!.email ?? '';
+      emailVerified = email.text.isNotEmpty;
+      if (emailVerified) {
+        status = 'Your email is already verified. You can complete the form below.';
+      }
+    }
+
+    authSubscription = auth.onAuthStateChange.listen((authState) {
+      final user = authState.session?.user;
+      final verifiedEmail = user?.email?.trim() ?? '';
+      if (user != null &&
+          user.emailConfirmedAt != null &&
+          verifiedEmail.isNotEmpty) {
+        final enteredEmail = email.text.trim();
+        if (enteredEmail.isEmpty ||
+            enteredEmail.toLowerCase() == verifiedEmail.toLowerCase()) {
+          if (!mounted) return;
+          setState(() {
+            email.text = verifiedEmail;
+            linkSent = false;
+            emailVerified = true;
+            status = 'Email verified. You can now complete and send your message.';
+          });
+        }
+      } else if (authState.event == AuthChangeEvent.signedOut && emailVerified) {
+        if (!mounted) return;
+        setState(() {
+          emailVerified = false;
+          linkSent = false;
+          status = 'Your verification session ended. Please verify your email again.';
+        });
+      }
+    });
   }
-  setState(()=>verifying=true);
-  try{
-   await Supabase.instance.client.auth.verifyOTP(
-    email:email.text.trim(),
-    token:code,
-    type:OtpType.email,
-   );
-   if(!mounted)return;
-   setState(() { emailVerified=true; status='Email verified. Your message is ready to send.'; });
-  }on AuthException catch(e){
-   if(mounted)setState(()=>status=e.message);
-  }catch(_){
-   if(mounted)setState(()=>status='That code could not be verified. Check it and try again.');
-  }finally{if(mounted)setState(()=>verifying=false);}
- }
 
- Future<void> submitMessage()async{
-  if(!emailVerified)return;
-  if(!form.currentState!.validate())return;
-  final client=Supabase.instance.client;
-  final session=client.auth.currentSession;
-  if(session==null||session.user.email?.toLowerCase()!=email.text.trim().toLowerCase()){
-   setState(() { emailVerified=false; codeSent=false; status='Your verification session expired. Please request a new code.'; });
-   return;
+  @override
+  void dispose() {
+    authSubscription?.cancel();
+    name.dispose();
+    email.dispose();
+    subject.dispose();
+    message.dispose();
+    super.dispose();
   }
-  setState(()=>sendingMessage=true);
-  try{
-   await client.functions.invoke('contact-submit',body:{
-    'sender_name':name.text.trim(),
-    'sender_email':email.text.trim(),
-    'subject':'[${enquiryType}] ${subject.text.trim()}',
-    'message':message.text.trim()
-   });
-   await client.auth.signOut();
-   if(!mounted)return;
-   form.currentState!.reset();
-   name.clear();email.clear();subject.clear();message.clear();otp.clear();
-   setState(() { enquiryType='Share an idea'; codeSent=false; emailVerified=false; status='Message received. Thank you — I’ll be in touch.'; });
-  }on FunctionException catch(e){
-   if(mounted)setState(()=>status=e.reasonPhrase=='Too Many Requests'?'You have reached the message limit. Please try again later.':'Your message could not be sent. Please try again.');
-  }catch(_){
-   if(mounted)setState(()=>status='Your message could not be sent. Please try again.');
-  }finally{if(mounted)setState(()=>sendingMessage=false);}
- }
 
- void changeEmail(){
-  setState(() { codeSent=false; emailVerified=false; status=null; });
-  otp.clear();
-  if(Supabase.instance.isInitialized)Supabase.instance.client.auth.signOut();
- }
+  Future<void> sendVerificationLink() async {
+    final address = email.text.trim();
+    if (!RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(address)) {
+      setState(() => status = 'Please enter a valid email address.');
+      return;
+    }
+    if (!Supabase.instance.isInitialized) {
+      setState(() => status = 'Contact form is not configured yet.');
+      return;
+    }
 
- @override Widget build(BuildContext context)=>Form(key:form,child:Column(children:[
-  _field(name,'YOUR NAME'),const SizedBox(height:13),
-  _field(email,'EMAIL ADDRESS',mail:true,readOnly:codeSent),const SizedBox(height:13),
-  DropdownButtonFormField<String>(
-   value:enquiryType,
-   decoration:const InputDecoration(labelText:'WHAT WOULD YOU LIKE TO DO?',filled:true,fillColor:panel,border:OutlineInputBorder()),
-   items:const [
-    DropdownMenuItem(value:'Share an idea',child:Text('Share an idea')),
-    DropdownMenuItem(value:'Hire me for work',child:Text('Hire me for work')),
-    DropdownMenuItem(value:'Collaboration',child:Text('Collaboration')),
-   ],
-   onChanged:emailVerified?null:(v)=>setState(()=>enquiryType=v??'Share an idea'),
-  ),
-  const SizedBox(height:13),_field(subject,'SUBJECT'),const SizedBox(height:13),
-  _field(message,'YOUR MESSAGE',lines:5),const SizedBox(height:17),
-  if(!codeSent)
-   Align(alignment:Alignment.centerLeft,child:FilledButton(onPressed:sendingCode?null:sendCode,style:FilledButton.styleFrom(backgroundColor:gold,foregroundColor:ink,padding:const EdgeInsets.symmetric(horizontal:24,vertical:17)),child:sendingCode?const SizedBox(width:16,height:16,child:CircularProgressIndicator(strokeWidth:2)):const Text('SEND VERIFICATION CODE',style:TextStyle(fontSize:10,letterSpacing:1.2)))),
-  if(codeSent&&!emailVerified)...[
-   Align(alignment:Alignment.centerLeft,child:Text('Enter the six-digit code sent to ${email.text.trim()}',style:const TextStyle(color:muted,fontSize:12))),
-   const SizedBox(height:10),
-   _field(otp,'SIX-DIGIT EMAIL CODE',digits:true),
-   const SizedBox(height:12),
-   Row(children:[
-    FilledButton(onPressed:verifying?null:verifyEmail,style:FilledButton.styleFrom(backgroundColor:gold,foregroundColor:ink,padding:const EdgeInsets.symmetric(horizontal:20,vertical:16)),child:verifying?const SizedBox(width:16,height:16,child:CircularProgressIndicator(strokeWidth:2)):const Text('VERIFY EMAIL',style:TextStyle(fontSize:10,letterSpacing:1.2))),
-    const SizedBox(width:10),
-    TextButton(onPressed:changeEmail,child:const Text('CHANGE EMAIL')),
-   ]),
-  ],
-  if(emailVerified)...[
-   const Align(alignment:Alignment.centerLeft,child:Text('✓ EMAIL VERIFIED',style:TextStyle(color:Color(0xFF47734D),fontSize:11,letterSpacing:1.2,fontWeight:FontWeight.w600))),
-   const SizedBox(height:12),
-   Align(alignment:Alignment.centerLeft,child:FilledButton(onPressed:sendingMessage?null:submitMessage,style:FilledButton.styleFrom(backgroundColor:paper,foregroundColor:ink,padding:const EdgeInsets.symmetric(horizontal:24,vertical:17)),child:sendingMessage?const SizedBox(width:16,height:16,child:CircularProgressIndicator(strokeWidth:2)):const Text('SEND MESSAGE',style:TextStyle(fontSize:10,letterSpacing:1.3)))),
-  ],
-  if(status!=null)Padding(padding:const EdgeInsets.only(top:12),child:Text(status!,style:const TextStyle(color:gold,fontSize:12)))
- ]));
- Widget _field(TextEditingController c,String label,{bool mail=false,bool digits=false,bool readOnly=false,int lines=1})=>TextFormField(
-  controller:c,maxLines:lines,readOnly:readOnly,keyboardType:digits?TextInputType.number:mail?TextInputType.emailAddress:TextInputType.text,
-  validator:(v){
-   final x=v?.trim()??'';
-   if(x.isEmpty)return 'Please complete this field';
-   if(mail&&!RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(x))return 'Enter a valid email address';
-   if(digits&&!RegExp(r'^\d{6}$').hasMatch(x))return 'Enter the six-digit code';
-   if(lines>1&&x.length<10)return 'Please add a little more detail';
-   return null;
-  },
-  style:const TextStyle(color:paper,fontSize:13),
-  decoration:InputDecoration(labelText:label,labelStyle:const TextStyle(color:muted,fontSize:9,letterSpacing:1.5),filled:true,fillColor:panel,border:const OutlineInputBorder(borderSide:BorderSide(color:Color(0xFFE0D3BF))),enabledBorder:const OutlineInputBorder(borderSide:BorderSide(color:Color(0xFF393831))),focusedBorder:const OutlineInputBorder(borderSide:BorderSide(color:gold)))
- );
+    setState(() {
+      sendingLink = true;
+      status = null;
+    });
+
+    try {
+      await Supabase.instance.client.auth.signInWithOtp(
+        email: address,
+        emailRedirectTo: Uri.base.origin,
+        shouldCreateUser: true,
+      );
+      if (!mounted) return;
+      setState(() {
+        linkSent = true;
+        status = 'A verification link has been sent. Open it in this browser, then return to your portfolio.';
+      });
+    } on AuthException catch (error) {
+      if (mounted) setState(() => status = error.message);
+    } catch (_) {
+      if (mounted) {
+        setState(() => status = 'Could not send the verification link. Please try again shortly.');
+      }
+    } finally {
+      if (mounted) setState(() => sendingLink = false);
+    }
+  }
+
+  void checkVerification() {
+    if (!Supabase.instance.isInitialized) return;
+    final user = Supabase.instance.client.auth.currentUser;
+    final verifiedEmail = user?.email?.trim() ?? '';
+    if (user != null &&
+        user.emailConfirmedAt != null &&
+        verifiedEmail.isNotEmpty &&
+        verifiedEmail.toLowerCase() == email.text.trim().toLowerCase()) {
+      setState(() {
+        emailVerified = true;
+        linkSent = false;
+        status = 'Email verified. You can now complete and send your message.';
+      });
+    } else {
+      setState(() {
+        status = 'We have not detected verification yet. Open the email link in this browser and try again.';
+      });
+    }
+  }
+
+  Future<void> submitMessage() async {
+    if (!emailVerified) return;
+    if (!form.currentState!.validate()) return;
+
+    final client = Supabase.instance.client;
+    final session = client.auth.currentSession;
+    final verifiedEmail = session?.user.email?.trim().toLowerCase() ?? '';
+    if (session == null ||
+        session.user.emailConfirmedAt == null ||
+        verifiedEmail != email.text.trim().toLowerCase()) {
+      setState(() {
+        emailVerified = false;
+        linkSent = false;
+        status = 'Your verification session expired. Please verify your email again.';
+      });
+      return;
+    }
+
+    setState(() => sendingMessage = true);
+    try {
+      await client.functions.invoke('contact-submit', body: {
+        'sender_name': name.text.trim(),
+        'sender_email': email.text.trim(),
+        'subject': '[$enquiryType] \${subject.text.trim()}',
+        'message': message.text.trim(),
+      });
+      await client.auth.signOut();
+      if (!mounted) return;
+      form.currentState!.reset();
+      name.clear();
+      email.clear();
+      subject.clear();
+      message.clear();
+      setState(() {
+        enquiryType = 'Share an idea';
+        linkSent = false;
+        emailVerified = false;
+        status = 'Message received. Thank you — I’ll be in touch.';
+      });
+    } on FunctionException catch (error) {
+      if (mounted) {
+        setState(() {
+          status = error.reasonPhrase == 'Too Many Requests'
+              ? 'You have reached the message limit. Please try again later.'
+              : 'Your message could not be sent. Please try again.';
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() => status = 'Your message could not be sent. Please try again.');
+      }
+    } finally {
+      if (mounted) setState(() => sendingMessage = false);
+    }
+  }
+
+  Future<void> changeEmail() async {
+    setState(() {
+      linkSent = false;
+      emailVerified = false;
+      status = null;
+    });
+    if (Supabase.instance.isInitialized) {
+      await Supabase.instance.client.auth.signOut();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Form(
+      key: form,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (!emailVerified) ...[
+            _field(email, 'EMAIL ADDRESS', mail: true, readOnly: linkSent),
+            const SizedBox(height: 17),
+            FilledButton(
+              onPressed: sendingLink || linkSent ? null : sendVerificationLink,
+              style: FilledButton.styleFrom(
+                backgroundColor: gold,
+                foregroundColor: ink,
+                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 17),
+              ),
+              child: sendingLink
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Text(
+                      'SEND VERIFICATION LINK',
+                      style: TextStyle(fontSize: 10, letterSpacing: 1.2),
+                    ),
+            ),
+            if (linkSent) ...[
+              const SizedBox(height: 10),
+              const Text(
+                'Check your inbox and spam folder. Open the verification link in this browser.',
+                style: TextStyle(color: muted, fontSize: 12, height: 1.6),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                children: [
+                  TextButton(
+                    onPressed: checkVerification,
+                    child: const Text('I HAVE VERIFIED — CHECK'),
+                  ),
+                  TextButton(
+                    onPressed: changeEmail,
+                    child: const Text('CHANGE EMAIL'),
+                  ),
+                ],
+              ),
+            ],
+          ],
+          if (emailVerified) ...[
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: const Color(0xFFEAF2E9),
+                border: Border.all(color: const Color(0xFFC9DCC8)),
+              ),
+              child: Text(
+                '✓ EMAIL VERIFIED  ·  \${email.text.trim()}',
+                style: const TextStyle(
+                  color: Color(0xFF47734D),
+                  fontSize: 11,
+                  letterSpacing: .5,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+            _field(name, 'YOUR NAME'),
+            const SizedBox(height: 13),
+            DropdownButtonFormField<String>(
+              value: enquiryType,
+              decoration: const InputDecoration(
+                labelText: 'WHAT WOULD YOU LIKE TO DO?',
+                filled: true,
+                fillColor: panel,
+                border: OutlineInputBorder(),
+              ),
+              items: const [
+                DropdownMenuItem(value: 'Share an idea', child: Text('Share an idea')),
+                DropdownMenuItem(value: 'Hire me for work', child: Text('Hire me for work')),
+                DropdownMenuItem(value: 'Collaboration', child: Text('Collaboration')),
+              ],
+              onChanged: (value) => setState(() => enquiryType = value ?? 'Share an idea'),
+            ),
+            const SizedBox(height: 13),
+            _field(subject, 'SUBJECT'),
+            const SizedBox(height: 13),
+            _field(message, 'YOUR MESSAGE', lines: 5),
+            const SizedBox(height: 17),
+            FilledButton(
+              onPressed: sendingMessage ? null : submitMessage,
+              style: FilledButton.styleFrom(
+                backgroundColor: paper,
+                foregroundColor: ink,
+                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 17),
+              ),
+              child: sendingMessage
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Text(
+                      'SEND MESSAGE',
+                      style: TextStyle(fontSize: 10, letterSpacing: 1.3),
+                    ),
+            ),
+            const SizedBox(height: 8),
+            TextButton(
+              onPressed: changeEmail,
+              child: const Text('USE A DIFFERENT EMAIL'),
+            ),
+          ],
+          if (status != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Text(status!, style: const TextStyle(color: gold, fontSize: 12)),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _field(
+    TextEditingController controller,
+    String label, {
+    bool mail = false,
+    bool readOnly = false,
+    int lines = 1,
+  }) {
+    return TextFormField(
+      controller: controller,
+      maxLines: lines,
+      readOnly: readOnly,
+      keyboardType: mail ? TextInputType.emailAddress : TextInputType.text,
+      validator: (value) {
+        final text = value?.trim() ?? '';
+        if (text.isEmpty) return 'Please complete this field';
+        if (mail && !RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(text)) {
+          return 'Enter a valid email address';
+        }
+        if (lines > 1 && text.length < 10) {
+          return 'Please add a little more detail';
+        }
+        return null;
+      },
+      style: const TextStyle(color: paper, fontSize: 13),
+      decoration: InputDecoration(
+        labelText: label,
+        labelStyle: const TextStyle(color: muted, fontSize: 9, letterSpacing: 1.5),
+        filled: true,
+        fillColor: panel,
+        border: const OutlineInputBorder(
+          borderSide: BorderSide(color: Color(0xFFE0D3BF)),
+        ),
+        enabledBorder: const OutlineInputBorder(
+          borderSide: BorderSide(color: Color(0xFF393831)),
+        ),
+        focusedBorder: const OutlineInputBorder(
+          borderSide: BorderSide(color: gold),
+        ),
+      ),
+    );
+  }
 }
