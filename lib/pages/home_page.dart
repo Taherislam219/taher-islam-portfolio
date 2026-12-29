@@ -168,7 +168,7 @@ class _ContactFormState extends State<ContactForm>{
   try{
    await Supabase.instance.client.auth.signInWithOtp(email:email.text.trim());
    if(!mounted)return;
-   setState(()=>{codeSent=true,status:'A six-digit verification code has been sent. Check your inbox and spam folder.'});
+   setState(() { codeSent=true; status='A six-digit verification code has been sent. Check your inbox and spam folder.'; });
   }on AuthException catch(e){
    if(mounted)setState(()=>status=e.message);
   }catch(_){
@@ -190,7 +190,7 @@ class _ContactFormState extends State<ContactForm>{
     type:OtpType.email,
    );
    if(!mounted)return;
-   setState(()=>{emailVerified=true,status:'Email verified. Your message is ready to send.'});
+   setState(() { emailVerified=true; status='Email verified. Your message is ready to send.'; });
   }on AuthException catch(e){
    if(mounted)setState(()=>status=e.message);
   }catch(_){
@@ -204,7 +204,7 @@ class _ContactFormState extends State<ContactForm>{
   final client=Supabase.instance.client;
   final session=client.auth.currentSession;
   if(session==null||session.user.email?.toLowerCase()!=email.text.trim().toLowerCase()){
-   setState(()=>{emailVerified=false,codeSent=false,status:'Your verification session expired. Please request a new code.'});
+   setState(() { emailVerified=false; codeSent=false; status='Your verification session expired. Please request a new code.'; });
    return;
   }
   setState(()=>sendingMessage=true);
@@ -219,7 +219,7 @@ class _ContactFormState extends State<ContactForm>{
    if(!mounted)return;
    form.currentState!.reset();
    name.clear();email.clear();subject.clear();message.clear();otp.clear();
-   setState(()=>{enquiryType='Share an idea',codeSent=false,emailVerified=false,status:'Message received. Thank you — I’ll be in touch.'});
+   setState(() { enquiryType='Share an idea'; codeSent=false; emailVerified=false; status='Message received. Thank you — I’ll be in touch.'; });
   }on FunctionException catch(e){
    if(mounted)setState(()=>status:e.reasonPhrase=='Too Many Requests'?'You have reached the message limit. Please try again later.':'Your message could not be sent. Please try again.');
   }catch(_){
@@ -228,7 +228,7 @@ class _ContactFormState extends State<ContactForm>{
  }
 
  void changeEmail(){
-  setState(()=>{codeSent=false,emailVerified=false,status:null});
+  setState(() { codeSent=false; emailVerified=false; status=null; });
   otp.clear();
   if(Supabase.instance.isInitialized)Supabase.instance.client.auth.signOut();
  }
