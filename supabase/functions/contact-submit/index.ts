@@ -94,7 +94,7 @@ Deno.serve(async (req: Request) => {
 
   // Require a Supabase Auth session created by successful email OTP verification.
   const authorization = req.headers.get("authorization") ?? "";
-  const accessToken = authorization.match(/^Bearer\\s+(.+)$/i)?.[1];
+  const accessToken = authorization.match(/^Bearer\s+(.+)$/i)?.[1];
   if (!accessToken) return response({ error: "email_verification_required" }, 401, origin);
 
   const supabase = createClient(supabaseUrl, serviceRoleKey, {
