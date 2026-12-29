@@ -94,12 +94,12 @@ class _AdminGatePageState extends State<AdminGatePage> {
           _checking = false;
         });
       } else {
-        await client.auth.signOut();
+        try { await client.auth.signOut(); } catch (_) {}
         if (mounted) setState(() => _checking = false);
       }
     } catch (_) {
       // Fail closed: an authorization lookup error never grants dashboard access.
-      await client.auth.signOut();
+      try { await client.auth.signOut(); } catch (_) {}
       if (mounted) setState(() => _checking = false);
     }
   }
