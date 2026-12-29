@@ -3,6 +3,8 @@ import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'pages/home_page.dart' show HomePage;
+import 'pages/admin_access_page.dart' show AdminAccessPage;
+import 'pages/admin_page.dart' show AdminPage;
 
 const ink=Color(0xFFFFF8EE), paper=Color(0xFF171923), gold=Color(0xFFB78632);
 
@@ -33,6 +35,83 @@ class PortfolioApp extends StatelessWidget {
       useMaterial3:true,
     ),
     home:const HomePage(),
+    onGenerateRoute:(settings) {
+      switch(settings.name) {
+        case '/admin-access':
+          return MaterialPageRoute<void>(settings:settings,builder:(_)=>const AdminAccessPage());
+        case '/admin':
+          return MaterialPageRoute<void>(settings:settings,builder:(_)=>const AdminGatePage());
+        default:
+          return MaterialPageRoute<void>(settings:settings,builder:(_)=>const HomePage());
+      }
+    },
     onUnknownRoute:(settings)=>MaterialPageRoute<void>(builder:(_)=>const HomePage()),
   );
+}
+
+/// A URL is never authorization. The role is checked against Supabase on every
+/// direct visit to /admin, and database RLS independently protects admin data.
+class AdminGatePage extends StatefulWidget {
+  const AdminGatePage({super.key});
+
+  @override
+  State<AdminGatePage> createState() => _AdminGatePageState();
+}
+
+class _AdminGatePageState extends State<AdminGatePage> {
+  bool _checking = true;
+  bool _allowed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _verifyAdmin();
+  }
+
+  Future<void> _verifyAdmin() async {
+    if (!Supabase.instance.isInitialized) {
+      if (mounted) setState(() => _checking = false);
+      return;
+    }
+
+    final client = Supabase.instance.client;
+    final user = client.auth.currentUser;
+    if (user == null) {
+      if (mounted) setState(() => _checking = false);
+      return;
+    }
+
+    try {
+      final role = await client
+          .from('user_roles')
+          .select('role')
+          .eq('user_id', user.id)
+          .maybeSingle();
+
+      if (role?['role'] == 'admin') {
+        if (mounted) setState(() {
+          _allowed = true;
+          _checking = false;
+        });
+      } else {
+        await client.auth.signOut();
+        if (mounted) setState(() => _checking = false);
+      }
+    } catch (_) {
+      // Fail closed: an authorization lookup error never grants dashboard access.
+      await client.auth.signOut();
+      if (mounted) setState(() => _checking = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_checking) {
+      return const Scaffold(
+        backgroundColor: ink,
+        body: Center(child: CircularProgressIndicator(color: gold)),
+      );
+    }
+    return _allowed ? const AdminPage() : const HomePage();
+  }
 }
