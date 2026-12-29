@@ -28,8 +28,9 @@ class _PortfolioAdminPageState extends State<PortfolioAdminPage> {
     shouldCreateUser:false,
    );
    if(mounted)setState(()=>linkSent=true);
-  }on AuthException catch(x){
-   if(mounted)setState(()=>error=x.message);
+  }on AuthException catch(_){
+   // Keep the response identical for unknown and known emails to prevent account enumeration.
+   if(mounted)setState(()=>linkSent=true);
   }catch(_){
    if(mounted)setState(()=>error='Could not send the access link. Please try again.');
   }finally{
