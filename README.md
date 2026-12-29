@@ -1,8 +1,9 @@
 # Taher Islam — Developer Portfolio
 
-Responsive Flutter Web portfolio with Supabase Auth, PostgreSQL, Row Level Security and Storage.
+Responsive Flutter Web portfolio using Supabase for published content, contact submissions, PostgreSQL, Row Level Security (RLS), and Storage.
 
 ## Local development
+
 Install Flutter stable with web support, then run:
 
 ```bash
@@ -11,31 +12,28 @@ flutter run -d chrome --dart-define=SUPABASE_URL="$SUPABASE_URL" --dart-define=S
 ```
 
 ## Vercel
+
 Build command: `bash scripts/vercel-build.sh`
 Output directory: `build/web`
+
 Set `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` as Vercel environment variables for Production, Preview and Development.
 
-The publishable key is intended for browser use. Never expose a Supabase service-role key in Flutter.
+The publishable key is intended for browser use. Never expose a Supabase service-role key in Flutter, Vercel public build arguments, or GitHub.
 
-## Admin setup
-Create an admin user through Supabase Authentication. Then assign that user's UUID the `admin` role in `public.user_roles` using the Supabase SQL editor. Do not allow public self-registration for admin accounts.
+## Managing portfolio content
 
-## Security deployment
+There is intentionally **no admin page or sign-in page on the public website**. Manage the site directly in the Supabase Dashboard using your own Supabase account:
 
-The contact form submits through the Supabase Edge Function in `supabase/functions/contact-submit`.
+- **Profile, projects, skills, education and certificates:** Database → Table Editor. Edit the relevant rows and preserve the publish flags.
+- **Profile and project images:** Storage → the `portfolio-media` bucket. Upload the image, copy its public URL, then update the matching image URL field in the relevant table.
+- **Contact messages:** Database → Table Editor → `messages`. Read submissions and update their status there.
 
-For the currently connected production Supabase project, the preparatory rate-limit migrations have already been applied and the Edge Function has already been deployed. The updated Flutter frontend is still awaiting PR review/deployment.
+Keep the existing RLS policies. Do not make portfolio tables publicly writable. The public site should only read published content and send contact messages through the server-side Edge Function.
 
-**Important deployment order:** do not run `supabase db push` while the old production frontend is still live. That command can apply the final migration that removes direct INSERT access to `public.messages`, which would break the old contact form.
+## Contact form security
 
-After the updated frontend is deployed and the Edge Function has been verified, apply the final migration `20261228202500_disable_direct_contact_inserts.sql`. For a fresh environment, review and apply migrations in the documented order rather than blindly applying all pending migrations before deploying the frontend.
+The contact form submits through the Supabase Edge Function in `supabase/functions/contact-submit`. The function validates input, enforces a request-size limit, and applies a server-side rate limit of five submissions per source IP per hour.
 
-The function uses Supabase's server-side `SUPABASE_SERVICE_ROLE_KEY` environment variable. Never copy that key into Flutter, Vercel's public build arguments, or GitHub.
+The Edge Function uses Supabase's server-side `SUPABASE_SERVICE_ROLE_KEY`. Never place that key in Flutter or any public client.
 
-The public contact endpoint is limited to five submissions per source IP per hour. Add a server-verified CAPTCHA (for example, Cloudflare Turnstile) as an additional anti-abuse layer before relying on the form for high-volume traffic.
-
-## Private admin access
-
-The `/admin` route does not appear in the public navigation. It uses a Supabase email magic link instead of a password form. The client requests a link with account creation disabled, then the dashboard independently checks `public.user_roles` and only loads admin data when the signed-in user's role is `admin`. Keep the `user_roles` RLS policies in place.
-
-In Supabase Dashboard → Authentication → URL Configuration, add the exact production callback URL `https://taher-islam-portfolio.vercel.app/admin` to the Redirect URLs allow list. Keep the Site URL set to the production portfolio origin. The magic-link email must be sent to an existing Supabase Auth user who has the `admin` role; do not enable public sign-ups for this dashboard.
+The final migration `20261228202500_disable_direct_contact_inserts.sql` is intentionally not applied yet. Apply it only after the deployed contact form and Edge Function have been verified end-to-end; it removes the old direct INSERT path on `public.messages`. A server-verified CAPTCHA such as Cloudflare Turnstile can be added as a further anti-abuse layer later.
