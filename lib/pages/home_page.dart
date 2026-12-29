@@ -309,7 +309,7 @@ class _ContactFormState extends State<ContactForm> {
       await client.functions.invoke('contact-submit', body: {
         'sender_name': name.text.trim(),
         'sender_email': email.text.trim(),
-        'subject': '[$enquiryType] \${subject.text.trim()}',
+        'subject': '[$enquiryType] ${subject.text.trim()}',
         'message': message.text.trim(),
       });
       await client.auth.signOut();
@@ -412,7 +412,7 @@ class _ContactFormState extends State<ContactForm> {
                 border: Border.all(color: const Color(0xFFC9DCC8)),
               ),
               child: Text(
-                '✓ EMAIL VERIFIED  ·  \${email.text.trim()}',
+                '✓ EMAIL VERIFIED  ·  ${email.text.trim()}',
                 style: const TextStyle(
                   color: Color(0xFF47734D),
                   fontSize: 11,
