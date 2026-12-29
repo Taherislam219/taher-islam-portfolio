@@ -16,7 +16,27 @@ class _PortfolioAdminPageState extends State<PortfolioAdminPage> {
  void note(String s)=>ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(s),backgroundColor:paper));
  Future<void> requestMagicLink() async {
   final email=emailController.text.trim();
-  if(email.isEmpty || !RegExp(r'^[^\\s@]+@[^\\s@]+\\.[^\\s@]+
+  if(email.isEmpty || !email.contains('@') || !email.substring(email.indexOf('@')+1).contains('.')){
+   setState(()=>error='Enter a valid administrator email address.');
+   return;
+  }
+  setState(()=>{busy=true,error=null,linkSent=false});
+  try{
+   await db.auth.signInWithOtp(
+    email:email,
+    emailRedirectTo:Uri.base.resolve('/admin').toString(),
+    shouldCreateUser:false,
+   );
+   if(mounted)setState(()=>linkSent=true);
+  }on AuthException catch(x){
+   if(mounted)setState(()=>error=x.message);
+  }catch(_){
+   if(mounted)setState(()=>error='Could not send the access link. Please try again.');
+  }finally{
+   if(mounted)setState(()=>busy=false);
+  }
+ }
+ @override void dispose(){emailController.dispose();super.dispose();}
  Future<void> signOut() async {await db.auth.signOut();if(mounted)setState(()=>{admin=false,profile=null,projects=[],skills=[],journey=[],certs=[],messages=[],error=null});}
  Future<void> photo() async {
   if (profile == null) {
