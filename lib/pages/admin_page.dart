@@ -226,6 +226,39 @@ class _AdminPageState extends State<AdminPage> {
     }
   }
 
+  Future<void> _editSkill(Map<String, dynamic> skill) async {
+    final name = TextEditingController(text: skill['name']?.toString() ?? '');
+    final category = TextEditingController(text: skill['category']?.toString() ?? 'General');
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Edit skill'),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          _input(name, 'Skill name'),
+          _input(category, 'Category'),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, name.text.trim().isNotEmpty), child: const Text('Save')),
+        ],
+      ),
+    );
+    if (ok == true) {
+      try {
+        await _db.from('skills').update({
+          'name': name.text.trim(),
+          'category': category.text.trim().isEmpty ? 'General' : category.text.trim(),
+        }).eq('id', skill['id']);
+        await _load();
+        _notice('Skill updated.');
+      } catch (_) {
+        _notice('Could not update this skill.', error: true);
+      }
+    }
+    name.dispose();
+    category.dispose();
+  }
+
   Future<void> _deleteSkill(Map<String, dynamic> skill) async {
     final yes = await _confirm('Delete "${skill['name']}"?');
     if (!yes) return;
@@ -412,6 +445,7 @@ class _AdminPageState extends State<AdminPage> {
               trailing: Wrap(mainAxisSize: MainAxisSize.min, crossAxisAlignment: WrapCrossAlignment.center, children: [
                 const Text('PUBLISHED', style: TextStyle(fontSize: 8, color: _muted, letterSpacing: .5)),
                 Switch(value: skill['published'] == true, activeColor: _gold, onChanged: (v) => _toggleSkill(skill, v)),
+                IconButton(tooltip: 'Edit skill', onPressed: () => _editSkill(skill), icon: const Icon(Icons.edit_outlined, color: _gold)),
                 IconButton(tooltip: 'Delete skill', onPressed: () => _deleteSkill(skill), icon: const Icon(Icons.delete_outline, color: Colors.redAccent)),
               ]),
             )).toList(),
