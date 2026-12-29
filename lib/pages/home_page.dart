@@ -221,7 +221,7 @@ class _ContactFormState extends State<ContactForm>{
    name.clear();email.clear();subject.clear();message.clear();otp.clear();
    setState(() { enquiryType='Share an idea'; codeSent=false; emailVerified=false; status='Message received. Thank you — I’ll be in touch.'; });
   }on FunctionException catch(e){
-   if(mounted)setState(()=>status:e.reasonPhrase=='Too Many Requests'?'You have reached the message limit. Please try again later.':'Your message could not be sent. Please try again.');
+   if(mounted)setState(()=>status=e.reasonPhrase=='Too Many Requests'?'You have reached the message limit. Please try again later.':'Your message could not be sent. Please try again.');
   }catch(_){
    if(mounted)setState(()=>status='Your message could not be sent. Please try again.');
   }finally{if(mounted)setState(()=>sendingMessage=false);}
