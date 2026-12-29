@@ -33,5 +33,6 @@ class PortfolioApp extends StatelessWidget {
       useMaterial3:true,
     ),
     home:const HomePage(),
+    onUnknownRoute:(settings)=>MaterialPageRoute<void>(builder:(_)=>const HomePage()),
   );
 }
