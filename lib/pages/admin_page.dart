@@ -267,8 +267,7 @@ class _AdminPageState extends State<AdminPage> {
       child: TextFormField(
         controller: controller,
         maxLines: maxLines,
-        validator: (value) => value == null || value.trim().isEmpty ? 'This field is required' : null,
-        decoration: InputDecoration(labelText: label, border: const OutlineInputBorder()),
+                decoration: InputDecoration(labelText: label, border: const OutlineInputBorder()),
       ),
     );
   }
