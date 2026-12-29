@@ -178,7 +178,7 @@ class _ContactFormState extends State<ContactForm>{
 
  Future<void> verifyEmail()async{
   final code=otp.text.trim();
-  if(!RegExp(r'^\\d{6}$').hasMatch(code)){
+  if(!RegExp(r'^\d{6}$').hasMatch(code)){
    setState(()=>status='Enter the six-digit code from your email.');
    return;
   }
@@ -273,8 +273,8 @@ class _ContactFormState extends State<ContactForm>{
   validator:(v){
    final x=v?.trim()??'';
    if(x.isEmpty)return 'Please complete this field';
-   if(mail&&!RegExp(r'^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$').hasMatch(x))return 'Enter a valid email address';
-   if(digits&&!RegExp(r'^\\d{6}$').hasMatch(x))return 'Enter the six-digit code';
+   if(mail&&!RegExp(r'^[^\s@]+@[^\s@]+\\.[^\s@]+$').hasMatch(x))return 'Enter a valid email address';
+   if(digits&&!RegExp(r'^\d{6}$').hasMatch(x))return 'Enter the six-digit code';
    if(lines>1&&x.length<10)return 'Please add a little more detail';
    return null;
   },
