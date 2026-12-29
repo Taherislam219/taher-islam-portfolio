@@ -165,12 +165,15 @@ class _ContactFormState extends State<ContactForm>{
   if(!Supabase.instance.isInitialized){setState(()=>status='Contact form is not configured yet.');return;}
   setState(()=>sending=true);
   try{
-   await Supabase.instance.client.from('messages').insert({
-    'sender_name':name.text.trim(),
-    'sender_email':email.text.trim(),
-    'subject':'[${enquiryType}] ${subject.text.trim()}',
-    'message':message.text.trim()
-   });
+   await Supabase.instance.client.functions.invoke(
+    'contact-submit',
+    body: {
+     'sender_name':name.text.trim(),
+     'sender_email':email.text.trim(),
+     'subject':'[${enquiryType}] ${subject.text.trim()}',
+     'message':message.text.trim()
+    },
+   );
    if(!mounted)return;
    setState(()=>status='Message received. Thank you — I’ll be in touch.');
    form.currentState!.reset();name.clear();email.clear();subject.clear();message.clear();setState(()=>enquiryType='Share an idea');

@@ -6,7 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 const gold=Color(0xFFB78632), paper=Color(0xFF171923), cream=Color(0xFFFFF8EE), muted=Color(0xFF77736B);
 class PortfolioAdminPage extends StatefulWidget { const PortfolioAdminPage({super.key}); @override State<PortfolioAdminPage> createState()=>_PortfolioAdminPageState(); }
 class _PortfolioAdminPageState extends State<PortfolioAdminPage> {
- final db=Supabase.instance.client; bool loading=true,busy=false,admin=false; String? error; int tab=0;
+ final db=Supabase.instance.client; final emailController=TextEditingController(); bool loading=true,busy=false,admin=false,linkSent=false; String? error; int tab=0;
  Map<String,dynamic>? profile; List<Map<String,dynamic>> projects=[],skills=[],journey=[],certs=[],messages=[];
  final tabs=['Overview','Profile','Projects','Skills','Journey','Certificates','Messages'];
  @override void initState(){super.initState();bootstrap();}
@@ -14,7 +14,30 @@ class _PortfolioAdminPageState extends State<PortfolioAdminPage> {
  Future<void> bootstrap() async {try{final u=db.auth.currentUser;if(u==null){setState(()=>loading=false);return;}final r=await db.from('user_roles').select('role').eq('user_id',u.id).maybeSingle();if(r?['role']!='admin'){setState(()=>{error='This account is not an administrator.',loading=false});return;}admin=true;await load();}catch(_){setState(()=>{error='Could not verify administrator access.',loading=false});}}
  Future<void> load() async {try{final r=await Future.wait([db.from('profiles').select().eq('is_published',true).limit(1),db.from('projects').select().order('display_order'),db.from('skills').select().order('display_order'),db.from('experiences').select().order('display_order'),db.from('certifications').select().order('display_order'),db.from('messages').select().order('created_at',ascending:false)]);if(!mounted)return;setState(()=>{profile=(r[0] as List).isEmpty?null:Map<String,dynamic>.from((r[0] as List).first),projects=maps(r[1]),skills=maps(r[2]),journey=maps(r[3]),certs=maps(r[4]),messages=maps(r[5]),loading=false,error=null});}catch(_){setState(()=>{loading=false,error='Could not load dashboard data. Check Supabase permissions.'});}}
  void note(String s)=>ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(s),backgroundColor:paper));
- Future<void> signIn(String e,String p) async {setState(()=>{busy=true,error=null});try{await db.auth.signInWithPassword(email:e.trim(),password:p);await bootstrap();}on AuthException catch(x){setState(()=>error=x.message);}catch(_){setState(()=>error='Sign in failed. Check credentials.');}if(mounted)setState(()=>busy=false);}
+ Future<void> requestMagicLink() async {
+  final email=emailController.text.trim();
+  if(email.isEmpty || !email.contains('@') || !email.substring(email.indexOf('@')+1).contains('.')){
+   setState(()=>error='Enter a valid administrator email address.');
+   return;
+  }
+  setState(()=>{busy=true,error=null,linkSent=false});
+  try{
+   await db.auth.signInWithOtp(
+    email:email,
+    emailRedirectTo:Uri.base.resolve('/admin').toString(),
+    shouldCreateUser:false,
+   );
+   if(mounted)setState(()=>linkSent=true);
+  }on AuthException catch(_){
+   // Keep the response identical for unknown and known emails to prevent account enumeration.
+   if(mounted)setState(()=>linkSent=true);
+  }catch(_){
+   if(mounted)setState(()=>error='Could not send the access link. Please try again.');
+  }finally{
+   if(mounted)setState(()=>busy=false);
+  }
+ }
+ @override void dispose(){emailController.dispose();super.dispose();}
  Future<void> signOut() async {await db.auth.signOut();if(mounted)setState(()=>{admin=false,profile=null,projects=[],skills=[],journey=[],certs=[],messages=[],error=null});}
  Future<void> photo() async {
   if (profile == null) {
@@ -208,7 +231,17 @@ class _PortfolioAdminPageState extends State<PortfolioAdminPage> {
  Future<void> toggle(String table,Map<String,dynamic> row,String key) async {await db.from(table).update({key:row[key]!=true}).eq('id',row['id']);await load();}
  Future<void> messageStatus(Map<String,dynamic> m,String s) async {await db.from('messages').update({'status':s}).eq('id',m['id']);await load();}
  @override Widget build(BuildContext context)=>Scaffold(backgroundColor:cream,appBar:AppBar(backgroundColor:cream,foregroundColor:paper,title:Text('TAHER / ADMIN STUDIO',style:GoogleFonts.dmSans(fontSize:11,letterSpacing:2)),actions:[if(admin)IconButton(onPressed:load,icon:const Icon(Icons.refresh)),if(admin)TextButton(onPressed:signOut,child:const Text('SIGN OUT'))]),body:loading?const Center(child:CircularProgressIndicator(color:gold)):!admin?loginView():Row(children:[if(MediaQuery.sizeOf(context).width>760)Container(width:205,color:paper,child:Column(children:[Padding(padding:const EdgeInsets.all(22),child:Text('TJ',style:GoogleFonts.cormorantGaramond(fontSize:42,color:gold))),for(int i=0;i<tabs.length;i++)ListTile(selected:tab==i,selectedTileColor:Colors.white12,leading:const Icon(Icons.circle_outlined,color:Colors.white70,size:17),title:Text(tabs[i],style:TextStyle(color:tab==i?Colors.white:Colors.white70,fontSize:12)),onTap:()=>setState(()=>tab=i))])),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Padding(padding:const EdgeInsets.all(20),child:Text('Control your portfolio.',style:GoogleFonts.cormorantGaramond(fontSize:36))),if(error!=null)Text(error!,style:const TextStyle(color:Colors.red)),if(MediaQuery.sizeOf(context).width<=760)SizedBox(height:45,child:ListView(scrollDirection:Axis.horizontal,children:[for(int i=0;i<tabs.length;i++)Padding(padding:const EdgeInsets.symmetric(horizontal:3),child:ChoiceChip(label:Text(tabs[i]),selected:tab==i,onSelected:(_)=>setState(()=>tab=i)))])),Expanded(child:busy?const Center(child:CircularProgressIndicator(color:gold)):body())]))]));
- Widget loginView(){final e=TextEditingController(),p=TextEditingController();return Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:380),child:Card(color:Colors.white,child:Padding(padding:const EdgeInsets.all(28),child:Column(mainAxisSize:MainAxisSize.min,children:[const Icon(Icons.lock_outline,color:gold,size:32),Text('Welcome back.',style:GoogleFonts.cormorantGaramond(fontSize:38)),const Text('Administrator sign in',style:TextStyle(color:muted)),const SizedBox(height:20),TextField(controller:e,decoration:const InputDecoration(labelText:'EMAIL',border:OutlineInputBorder())),const SizedBox(height:12),TextField(controller:p,obscureText:true,decoration:const InputDecoration(labelText:'PASSWORD',border:OutlineInputBorder())),if(error!=null)Text(error!,style:const TextStyle(color:Colors.red)),const SizedBox(height:15),SizedBox(width:double.infinity,child:FilledButton(onPressed:busy?null:()=>signIn(e.text,p.text),style:FilledButton.styleFrom(backgroundColor:paper),child:const Text('SIGN IN')))])))));}
+ Widget loginView(){return Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:390),child:Card(color:Colors.white,child:Padding(padding:const EdgeInsets.all(30),child:Column(mainAxisSize:MainAxisSize.min,children:[
+  const Icon(Icons.mark_email_read_outlined,color:gold,size:34),
+  Text('Private access.',style:GoogleFonts.cormorantGaramond(fontSize:39,color:paper)),
+  const Text('Enter your administrator email. Supabase will send you a secure, one-time sign-in link.',textAlign:TextAlign.center,style:TextStyle(color:muted,height:1.6)),
+  const SizedBox(height:22),
+  TextField(controller:emailController,keyboardType:TextInputType.emailAddress,autofillHints:const [AutofillHints.email],decoration:const InputDecoration(labelText:'ADMIN EMAIL',border:OutlineInputBorder())),
+  if(error!=null)Padding(padding:const EdgeInsets.only(top:12),child:Text(error!,textAlign:TextAlign.center,style:const TextStyle(color:Colors.red))),
+  if(linkSent)const Padding(padding:EdgeInsets.only(top:12),child:Text('If this email belongs to an existing account, a sign-in link has been sent. Check your inbox.',textAlign:TextAlign.center,style:TextStyle(color:Color(0xFF47734A),height:1.5))),
+  const SizedBox(height:18),
+  SizedBox(width:double.infinity,child:FilledButton(onPressed:busy?null:requestMagicLink,style:FilledButton.styleFrom(backgroundColor:paper,padding:const EdgeInsets.symmetric(vertical:16)),child:busy?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2,color:Colors.white)):const Text('EMAIL ME AN ACCESS LINK'))),
+ ])))));}
  Widget head(String s)=>Padding(padding:const EdgeInsets.only(bottom:15),child:Text(s,style:GoogleFonts.cormorantGaramond(fontSize:29,color:paper)));
  Widget card(Widget w)=>Container(width:double.infinity,padding:const EdgeInsets.all(17),decoration:BoxDecoration(color:Colors.white,border:Border.all(color:const Color(0xFFE8DDCB))),child:w);
  Widget body()=>RefreshIndicator(onRefresh:load,child:ListView(padding:const EdgeInsets.all(22),children:switch(tab){
