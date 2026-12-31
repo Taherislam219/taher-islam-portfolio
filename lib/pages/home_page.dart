@@ -49,6 +49,8 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
       _socialButton(FontAwesomeIcons.youtube,'YouTube','https://www.youtube.com/@taherislam3934'),
       const SizedBox(width:12),
       _socialButton(FontAwesomeIcons.linkedinIn,'LinkedIn','https://www.linkedin.com/in/taher-islam-a3aa98449/'),
+      const SizedBox(width:12),
+      _socialButton(FontAwesomeIcons.facebookF,'Facebook','https://www.facebook.com/taherislam.jahid.5/'),
      ]),
      const SizedBox(height:22),
      Wrap(spacing:12,runSpacing:12,children:[FilledButton(onPressed:()=>jump(1),style:FilledButton.styleFrom(backgroundColor:const Color(0xFF171923),foregroundColor:Colors.white,padding:const EdgeInsets.symmetric(horizontal:25,vertical:19)),child:const Text('EXPLORE MY WORK  ›',style:TextStyle(fontSize:10,letterSpacing:1.2))),OutlinedButton(onPressed:()=>jump(4),style:OutlinedButton.styleFrom(foregroundColor:paper,side:BorderSide(color:gold),padding:const EdgeInsets.symmetric(horizontal:22,vertical:19)),child:const Text('CONTACT ME',style:TextStyle(fontSize:10,letterSpacing:1.2)))]),
@@ -86,7 +88,15 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
      return Container(
       constraints:const BoxConstraints(minWidth:0),
       padding:const EdgeInsets.all(20),
-      decoration:BoxDecoration(color:panel,border:Border.all(color:const Color(0xFFE8DDCB))),
+      decoration:BoxDecoration(
+       color:panel,
+       border:Border.all(color:const Color(0xFFE8DDCB),width:.7),
+       borderRadius:BorderRadius.circular(3),
+       boxShadow:[
+        BoxShadow(color:paper.withOpacity(.09),blurRadius:22,offset:const Offset(0,10)),
+        BoxShadow(color:gold.withOpacity(.045),blurRadius:5,offset:const Offset(0,2)),
+       ],
+      ),
       child:Column(
        crossAxisAlignment:CrossAxisAlignment.start,
        children:[
@@ -144,7 +154,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     )).toList(),
    ),
  );
- Widget _section(int i,String title,bool wide,Widget child)=>Container(key:keys[i],padding:EdgeInsets.fromLTRB(wide?72:22,wide?82:60,wide?72:22,wide?82:60),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('0'+(i+1).toString()+' / '+title,style:const TextStyle(color:gold,fontSize:10,letterSpacing:2)),const SizedBox(height:24),child]));
+ Widget _section(int i,String title,bool wide,Widget child)=>Container(key:keys[i],padding:EdgeInsets.fromLTRB(wide?72:22,wide?82:60,wide?72:22,wide?82:60),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(title,style:const TextStyle(color:gold,fontSize:10,letterSpacing:2)),const SizedBox(height:24),child]));
  Widget _socialButton(FaIconData icon,String label,String url)=>Tooltip(message:label,child:InkWell(onTap:url.isEmpty?null:()=>open(url),borderRadius:BorderRadius.circular(30),child:Container(width:42,height:42,decoration:BoxDecoration(shape:BoxShape.circle,border:Border.all(color:line),color:panel),alignment:Alignment.center,child:FaIcon(icon,size:17,color:url.isEmpty?muted.withOpacity(.45):paper))));
  static Widget _meta(String a,String b)=>Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(a,style:const TextStyle(color:gold,fontSize:9,letterSpacing:1.5)),const SizedBox(height:7),Text(b,style:const TextStyle(color:muted,fontSize:11))]);
  static Widget _empty(String s)=>Container(width:double.infinity,padding:const EdgeInsets.all(24),decoration:BoxDecoration(border:Border.all(color:const Color(0xFF36352F))),child:Text(s,style:const TextStyle(color:muted,height:1.7)));

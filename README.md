@@ -22,13 +22,16 @@ The publishable key is intended for browser use. Never expose a Supabase service
 
 ## Managing portfolio content
 
-There is intentionally **no admin page or sign-in page on the public website**. Manage the site directly in the Supabase Dashboard using your own Supabase account:
+The public homepage has **no sign-in button or admin navigation**. Normal visitors see the portfolio only. Admin access is available through the unlisted `/admin-access` route:
 
-- **Profile, projects, skills, education and certificates:** Database → Table Editor. Edit the relevant rows and preserve the publish flags.
-- **Profile and project images:** Storage → the `portfolio-media` bucket. Upload the image, copy its public URL, then update the matching image URL field in the relevant table.
-- **Contact messages:** Database → Table Editor → `messages`. Read submissions and update their status there.
+1. Open `https://<your-domain>/admin-access` and enter the email address of the existing Supabase Auth account assigned the `admin` role.
+2. The app requests a Magic Link with account creation disabled. The link redirects to `/admin`.
+3. The app checks the signed-in user's row in `public.user_roles`. Only the `admin` role opens the dashboard; unauthenticated and non-admin visitors are returned to the public homepage.
+4. The dashboard can read and update visitor messages, profile details and profile photo, and skills.
 
-Keep the existing RLS policies. Do not make portfolio tables publicly writable. The public site should only read published content and send contact messages through the server-side Edge Function.
+Add the exact production callback URL `https://<your-domain>/admin` under Supabase Authentication → URL Configuration → Redirect URLs. Add a preview callback separately when testing a Vercel preview deployment. Keep the existing RLS and Storage policies: the Flutter route check is only a user-interface gate, while Supabase policies enforce access to the underlying data.
+
+Projects, education/experience and certificates can still be managed directly in Supabase Dashboard → Table Editor until those editors are added to the dashboard. Never place a Supabase service-role key in Flutter or any public client.
 
 ## Contact form security
 
