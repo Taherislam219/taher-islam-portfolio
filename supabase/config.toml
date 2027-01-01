@@ -1,2 +1,2 @@
 [functions.contact-submit]
-verify_jwt = false
+verify_jwt = true
